@@ -104,9 +104,11 @@ final class KeyListener {
 }
 
 /// Reverses scroll direction per source (mouse wheel vs trackpad), like Scroll Reverser.
-final class ScrollReverser {
+/// The hook runs on its own thread, so scrolling never waits for Prism's windows or lighting.
+final class ScrollReverser: @unchecked Sendable {
     private var port: CFMachPort?
     private var source: CFRunLoopSource?
+    private var loop: CFRunLoop?
     /// HID sender → where the event came from (looked up once per device).
     private var sources: [UInt64: Source] = [:]
     private struct Source { let trackpad: Bool; let location: UInt32? }
@@ -118,7 +120,13 @@ final class ScrollReverser {
         var active: Bool { reverse || lines > 0 }
     }
     /// Mouse location → rule. Mice not listed (not identified) get their direction corrected.
-    var deviceRules: [UInt32: Rule] = [:]
+    /// Written on the main thread, read on the hook thread.
+    var deviceRules: [UInt32: Rule] {
+        get { lock.withLock { rules } }
+        set { lock.withLock { rules = newValue } }
+    }
+    private var rules: [UInt32: Rule] = [:]
+    private let lock = NSLock()
     /// macOS turns one unaccelerated line into 10 points.
     private static let pointsPerLine: Int64 = 10
 
@@ -151,14 +159,25 @@ final class ScrollReverser {
             return Unmanaged.passUnretained(event)
         }, userInfo: me)
         guard let port else { return }
-        source = CFMachPortCreateRunLoopSource(nil, port, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        let source = CFMachPortCreateRunLoopSource(nil, port, 0)
+        self.source = source
+        let ready = DispatchSemaphore(value: 0)
+        let thread = Thread { [weak self] in
+            self?.loop = CFRunLoopGetCurrent()
+            CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
+            ready.signal()
+            CFRunLoopRun()
+        }
+        thread.name = "Prism scroll"
+        thread.qualityOfService = .userInteractive
+        thread.start()
+        ready.wait()
     }
 
     func stop() {
-        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
         if let port { CFMachPortInvalidate(port) }
-        source = nil; port = nil
+        if let loop { CFRunLoopStop(loop) }
+        source = nil; port = nil; loop = nil
     }
 
     private func handle(_ e: CGEvent) {
