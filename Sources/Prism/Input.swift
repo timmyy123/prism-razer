@@ -163,6 +163,7 @@ final class ScrollReverser: @unchecked Sendable {
         self.source = source
         let ready = DispatchSemaphore(value: 0)
         let thread = Thread { [weak self] in
+            Self.makeRealtime()
             self?.loop = CFRunLoopGetCurrent()
             CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
             ready.signal()
@@ -172,6 +173,22 @@ final class ScrollReverser: @unchecked Sendable {
         thread.qualityOfService = .userInteractive
         thread.start()
         ready.wait()
+    }
+
+    /// Real-time scheduling (as audio threads use), so a scroll is handled the moment it arrives instead of
+    /// waiting for a slow or sleeping core. The callback takes microseconds, far inside the budget; a thread
+    /// that overruns it is demoted by the kernel, never the other way round.
+    private static func makeRealtime() {
+        var tb = mach_timebase_info()
+        mach_timebase_info(&tb)
+        func ticks(_ us: Double) -> UInt32 { UInt32(us * 1000 * Double(tb.denom) / Double(tb.numer)) }
+        var policy = thread_time_constraint_policy_data_t(period: 0, computation: ticks(100), constraint: ticks(500), preemptible: 1)
+        let count = mach_msg_type_number_t(MemoryLayout<thread_time_constraint_policy_data_t>.size / MemoryLayout<integer_t>.size)
+        _ = withUnsafeMutablePointer(to: &policy) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                thread_policy_set(pthread_mach_thread_np(pthread_self()), thread_policy_flavor_t(THREAD_TIME_CONSTRAINT_POLICY), $0, count)
+            }
+        }
     }
 
     func stop() {
