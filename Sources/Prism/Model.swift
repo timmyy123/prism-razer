@@ -403,6 +403,7 @@ struct AppConfig: Codable, Equatable {
         devices = try c.decodeIfPresent([String: DeviceSettings].self, forKey: .devices) ?? d.devices
         mouseWheels = try c.decodeIfPresent([String: WheelMode].self, forKey: .mouseWheels) ?? d.mouseWheels
         wheelFirmwareMice = try c.decodeIfPresent(Set<String>.self, forKey: .wheelFirmwareMice) ?? d.wheelFirmwareMice
+        wheelLines = try c.decodeIfPresent([String: Int].self, forKey: .wheelLines) ?? d.wheelLines
         canvas = try c.decodeIfPresent([String: Placement].self, forKey: .canvas) ?? d.canvas
         fps = try c.decodeIfPresent(Int.self, forKey: .fps) ?? d.fps
         brightness = try c.decodeIfPresent(Double.self, forKey: .brightness) ?? d.brightness
@@ -418,6 +419,8 @@ struct AppConfig: Codable, Equatable {
     /// Mice ("VVVV:PPPP") that have answered the firmware wheel check once. They keep the firmware option
     /// while asleep, when they can't answer.
     var wheelFirmwareMice: Set<String> = []
+    /// Lines scrolled per wheel notch, keyed like `mouseWheels`. Missing = macOS scroll acceleration.
+    var wheelLines: [String: Int] = [:]
     var fps = 30
     var brightness = 1.0
     var lightingOn = true

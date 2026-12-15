@@ -92,7 +92,7 @@ final class AppState {
             devices.forEach { applyDeviceSettings($0, force: false) }
             updateTaps() // per-mouse wheel choices feed the scroll hook
         }
-        if config.mouseWheels != old.mouseWheels { updateTaps() }
+        if config.mouseWheels != old.mouseWheels || config.wheelLines != old.wheelLines { updateTaps() }
     }
 
     func settings(for d: RazerDevice) -> DeviceSettings { config.devices[d.key] ?? DeviceSettings() }
@@ -285,12 +285,19 @@ final class AppState {
 
     /// Mouse location → correct in software. Never for a mouse that reverses itself; a mouse set to firmware
     /// that isn't reversed yet is corrected in software until it is.
-    private func scrollRules() -> [UInt32: Bool] {
-        var rules: [UInt32: Bool] = [:]
+    private func scrollRules() -> [UInt32: ScrollReverser.Rule] {
+        var rules: [UInt32: ScrollReverser.Rule] = [:]
         for m in mice {
-            rules[m.location] = !reversedInMouse(m.location) && (config.mouseWheels[m.key] ?? .software) != .antiHuman
+            let reverse = !reversedInMouse(m.location) && (config.mouseWheels[m.key] ?? .software) != .antiHuman
+            rules[m.location] = .init(reverse: reverse, lines: config.wheelLines[m.key] ?? 0)
         }
         return rules
+    }
+
+    /// Lines per wheel notch for a mouse; 0 = macOS scroll acceleration.
+    func wheelLines(_ m: MouseInfo) -> Int { config.wheelLines[m.key] ?? 0 }
+    func setWheelLines(_ m: MouseInfo, _ lines: Int) {
+        config.wheelLines[m.key] = lines > 0 ? min(lines, 10) : nil
     }
 
     func setWheel(_ m: MouseInfo, _ mode: WheelMode) {
@@ -348,7 +355,7 @@ final class AppState {
         let rules = scrollRules()
         scroll.update(deviceRules: rules)
         needsInputPermission = wantKeys && !keys.isRunning
-        let wantScroll = rules.values.contains(true)
+        let wantScroll = rules.values.contains(where: \.active)
         needsScrollPermission = wantScroll && !scroll.isRunning
         // Ask once; after that the user can use the button in the menu.
         if needsInputPermission && !promptedKeys { promptedKeys = true; CGRequestListenEventAccess() }

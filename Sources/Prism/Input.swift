@@ -110,8 +110,17 @@ final class ScrollReverser {
     /// HID sender → where the event came from (looked up once per device).
     private var sources: [UInt64: Source] = [:]
     private struct Source { let trackpad: Bool; let location: UInt32? }
-    /// Mouse location → correct its wheel in software. Mice not listed (not identified) get corrected.
-    var deviceRules: [UInt32: Bool] = [:]
+    /// What to do with one mouse's wheel: flip the direction, and/or scroll a fixed number of lines per notch
+    /// (0 = leave macOS acceleration on).
+    struct Rule: Equatable {
+        var reverse: Bool
+        var lines = 0
+        var active: Bool { reverse || lines > 0 }
+    }
+    /// Mouse location → rule. Mice not listed (not identified) get their direction corrected.
+    var deviceRules: [UInt32: Rule] = [:]
+    /// macOS turns one unaccelerated line into 10 points.
+    private static let pointsPerLine: Int64 = 10
 
     static var hasPermission: Bool { AXIsProcessTrusted() }
     static func requestPermission() {
@@ -121,9 +130,9 @@ final class ScrollReverser {
 
     var isRunning: Bool { port != nil }
 
-    func update(deviceRules rules: [UInt32: Bool]) {
+    func update(deviceRules rules: [UInt32: Rule]) {
         deviceRules = rules
-        if rules.values.contains(true) { start() } else { stop() }
+        if rules.values.contains(where: \.active) { start() } else { stop() }
     }
 
     func start() {
@@ -156,10 +165,28 @@ final class ScrollReverser {
         let continuous = e.getIntegerValueField(.scrollWheelEventIsContinuous) != 0
         let src = source(prism_scroll_sender(e), continuous: continuous)
         if src.trackpad { return } // trackpads are never touched
-        let rv = src.location.flatMap { deviceRules[$0] } ?? true
+        let rule = src.location.flatMap { deviceRules[$0] } ?? Rule(reverse: true)
+        let rv = rule.reverse
         let rh = false
-        guard rv else { return }
         let vm: Int64 = rv ? -1 : 1, hm: Int64 = rh ? -1 : 1
+        // Fixed distance per wheel notch: replace macOS's accelerated deltas with whole lines.
+        // Only for notched wheels; a continuous (free-spin or hi-res) wheel is left as macOS sends it.
+        if rule.lines > 0 && !continuous {
+            let a1 = e.getIntegerValueField(.scrollWheelEventDeltaAxis1)
+            let f1 = e.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
+            let p1 = e.getIntegerValueField(.scrollWheelEventPointDeltaAxis1)
+            let dir: Int64 = a1 != 0 ? a1.signum() : f1 != 0 ? (f1 > 0 ? 1 : -1) : p1.signum()
+            if dir != 0 {
+                let lines = Int64(rule.lines) * dir * vm
+                // DeltaAxis first: writing it makes macOS recompute the others on its own curve.
+                e.setIntegerValueField(.scrollWheelEventDeltaAxis1, value: lines)
+                e.setDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1, value: Double(lines))
+                e.setIntegerValueField(.scrollWheelEventPointDeltaAxis1, value: lines * Self.pointsPerLine)
+                if rv { prism_scroll_scale_hid(e, -1, 1) }
+            }
+            return
+        }
+        guard rv else { return }
 
         // Order matters: setting DeltaAxis makes macOS recompute the point/fixed deltas,
         // so the point values are written afterwards to keep smooth scrolling.

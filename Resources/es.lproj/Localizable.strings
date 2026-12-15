@@ -56,6 +56,7 @@
 "Effect deleted" = "Efecto eliminado";
 "eGPU" = "eGPU";
 "Eraser" = "Borrador";
+"Every notch scrolls the same distance, however fast you turn the wheel. Works while Prism runs. Needs Accessibility access." = "Cada paso de la rueda desplaza la misma distancia, por rápido que la gires. Funciona mientras Prism está abierto. Requiere acceso de Accesibilidad.";
 "Fire" = "Fuego";
 "Forest" = "Bosque";
 "Frame rate" = "Fotogramas por segundo";
@@ -80,8 +81,10 @@
 "Lights: %d selected keys" = "Ilumina: %d teclas seleccionadas";
 "Lights: whole device" = "Ilumina: todo el dispositivo";
 "Limited to selected keys" = "Limitada a las teclas seleccionadas";
+"Lines per notch" = "Líneas por paso";
 "Logo" = "Logo";
 "Logo light" = "Luz del logo";
+"macOS scrolls further the faster you turn the wheel." = "macOS desplaza más cuanto más rápido giras la rueda.";
 "Mouse" = "Ratón";
 "Mouse dock" = "Base para ratón";
 "Mouse mat" = "Alfombrilla";
@@ -132,6 +135,7 @@
 "Save current DPI as a stage" = "Guardar los DPI actuales como nivel";
 "Scale" = "Escala";
 "Screen" = "Trama";
+"Scroll acceleration" = "Aceleración del desplazamiento";
 "Scroll wheel" = "Rueda";
 "Scrolling" = "Desplazamiento";
 "Select a layer to edit it." = "Selecciona una capa para editarla.";

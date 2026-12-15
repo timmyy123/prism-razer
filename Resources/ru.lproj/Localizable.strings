@@ -56,6 +56,7 @@
 "Effect deleted" = "Эффект удалён";
 "eGPU" = "eGPU";
 "Eraser" = "Ластик";
+"Every notch scrolls the same distance, however fast you turn the wheel. Works while Prism runs. Needs Accessibility access." = "Каждый щелчок колёсика прокручивает одинаково, как быстро его ни крути. Работает, пока запущен Prism. Требуется Универсальный доступ.";
 "Fire" = "Огонь";
 "Forest" = "Лес";
 "Frame rate" = "Частота кадров";
@@ -80,8 +81,10 @@
 "Lights: %d selected keys" = "Подсвечивает: выбрано клавиш — %d";
 "Lights: whole device" = "Подсвечивает: всё устройство";
 "Limited to selected keys" = "Только выбранные клавиши";
+"Lines per notch" = "Строк за щелчок";
 "Logo" = "Логотип";
 "Logo light" = "Подсветка логотипа";
+"macOS scrolls further the faster you turn the wheel." = "macOS прокручивает дальше, чем быстрее крутится колёсико.";
 "Mouse" = "Мышь";
 "Mouse dock" = "Док-станция мыши";
 "Mouse mat" = "Коврик для мыши";
@@ -132,6 +135,7 @@
 "Save current DPI as a stage" = "Сохранить текущий DPI как ступень";
 "Scale" = "Масштаб";
 "Screen" = "Экран";
+"Scroll acceleration" = "Ускорение прокрутки";
 "Scroll wheel" = "Колёсико";
 "Scrolling" = "Прокрутка";
 "Select a layer to edit it." = "Выберите слой, чтобы изменить его.";

@@ -215,5 +215,22 @@ struct WheelCard: View {
             }
         }
         .font(.callout).foregroundStyle(.secondary)
+        Divider()
+        let lines = state.wheelLines(mouse)
+        SwitchRow("Scroll acceleration", isOn: Binding(get: { state.wheelLines(mouse) == 0 },
+                                                         set: { state.setWheelLines(mouse, $0 ? 0 : 3) }))
+        if lines > 0 {
+            Stepper(value: Binding(get: { state.wheelLines(mouse) }, set: { state.setWheelLines(mouse, $0) }), in: 1...10) {
+                HStack {
+                    Text("Lines per notch")
+                    Text(verbatim: "\(lines)").monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
+            Text("Every notch scrolls the same distance, however fast you turn the wheel. Works while Prism runs. Needs Accessibility access.")
+                .font(.callout).foregroundStyle(.secondary)
+        } else {
+            Text("macOS scrolls further the faster you turn the wheel.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
     }
 }
