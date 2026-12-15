@@ -42,7 +42,7 @@ make_dmg() { # name, arch ("" = universal)
 DMGS=()
 make_dmg "" ""
 make_dmg "-arm64" arm64
-make_dmg "-intel" x86_64
+make_dmg "-x64" x86_64
 
 if [ -n "${NOTARY_PROFILE:-}" ]; then
   for dmg in $DMGS; do
