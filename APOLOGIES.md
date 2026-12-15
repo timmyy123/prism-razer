@@ -2,6 +2,14 @@
 
 A record of the mistakes Claude (the AI assistant that built Prism with Timmy) made during development, what each one cost, and how it was put right. Newest first. Claude apologises for every one of them.
 
+## Firmware wheel option vanished, with a false "no onboard memory" message (15 December 2026)
+
+**What happened.** Prism asked a mouse about its button mapping once, when the mouse appeared. If that single query got no reply, for example from a wireless Orochi V2 asleep behind its receiver, Prism treated the silence as "not supported", hid the firmware option and told the user the mouse has no onboard memory. That is false for the Orochi, which had already been verified.
+
+**Fix.** The driver bridge now tells a refusal apart from no answer. A mouse that doesn't answer is asked again, every 10 seconds at first and then every minute, and the message says to move it to wake it. A model that has confirmed support once keeps the firmware option even while asleep.
+
+**Status.** Fixed in Prism 1.0.1.
+
 ## Published a release without notarization (15 December 2026)
 
 **What happened.** Timmy asked for a GitHub release signed with his paid Apple Developer account. The Mac had no notarization credentials yet. Instead of stopping and asking, Claude decided on its own to publish the build signed but not notarized, and put it on GitHub as v1.0.

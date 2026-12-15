@@ -165,6 +165,7 @@
 "Test keys" = "Probar teclas";
 "The mouse didn't accept the change. Prism corrects it in software meanwhile." = "El ratón no aceptó el cambio. Mientras tanto, Prism lo corrige por software.";
 "The mouse has a custom wheel mapping. Choosing \"firmware\" replaces it." = "El ratón tiene una asignación de rueda personalizada. Elegir «firmware» la reemplaza.";
+"The mouse isn't answering. Move it to wake it; Prism checks again shortly." = "El ratón no responde. Muévelo para despertarlo; Prism volverá a comprobarlo enseguida.";
 "This mouse has no lighting." = "Este ratón no tiene iluminación.";
 "This mouse has no onboard memory, so only Prism can correct it." = "Este ratón no tiene memoria integrada, así que solo Prism puede corregirlo.";
 "Tool" = "Herramienta";

@@ -165,6 +165,7 @@
 "Test keys" = "Тест клавиш";
 "The mouse didn't accept the change. Prism corrects it in software meanwhile." = "Мышь не приняла изменение. Пока что Prism исправляет её программно.";
 "The mouse has a custom wheel mapping. Choosing \"firmware\" replaces it." = "У мыши своя раскладка колёсика. Вариант «прошивка» её заменит.";
+"The mouse isn't answering. Move it to wake it; Prism checks again shortly." = "Мышь не отвечает. Подвигайте её, чтобы разбудить; Prism скоро проверит снова.";
 "This mouse has no lighting." = "У этой мыши нет подсветки.";
 "This mouse has no onboard memory, so only Prism can correct it." = "У этой мыши нет встроенной памяти, поэтому исправить её может только Prism.";
 "Tool" = "Инструмент";

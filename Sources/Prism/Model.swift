@@ -402,6 +402,7 @@ struct AppConfig: Codable, Equatable {
         activeEffect = try c.decodeIfPresent(UUID.self, forKey: .activeEffect)
         devices = try c.decodeIfPresent([String: DeviceSettings].self, forKey: .devices) ?? d.devices
         mouseWheels = try c.decodeIfPresent([String: WheelMode].self, forKey: .mouseWheels) ?? d.mouseWheels
+        wheelFirmwareMice = try c.decodeIfPresent(Set<String>.self, forKey: .wheelFirmwareMice) ?? d.wheelFirmwareMice
         canvas = try c.decodeIfPresent([String: Placement].self, forKey: .canvas) ?? d.canvas
         fps = try c.decodeIfPresent(Int.self, forKey: .fps) ?? d.fps
         brightness = try c.decodeIfPresent(Double.self, forKey: .brightness) ?? d.brightness
@@ -414,6 +415,9 @@ struct AppConfig: Codable, Equatable {
     var canvas: [String: Placement] = [:]
     /// Wheel direction per mouse, keyed "VVVV:PPPP". Mice without an entry get REAL-NATURAL (software).
     var mouseWheels: [String: WheelMode] = [:]
+    /// Mice ("VVVV:PPPP") that have answered the firmware wheel check once. They keep the firmware option
+    /// while asleep, when they can't answer.
+    var wheelFirmwareMice: Set<String> = []
     var fps = 30
     var brightness = 1.0
     var lightingOn = true

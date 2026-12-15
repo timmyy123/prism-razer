@@ -76,7 +76,8 @@ void prism_set_poll(void *dev, int32_t hz);
 // Scroll wheel direction stored in the mouse (onboard button mapping, Razer protocol class 0x02).
 // Swapping what "wheel up" (button 9) and "wheel down" (button 10) send reverses the wheel inside
 // the mouse: no software needed afterwards, on any computer.
-enum { PRISM_WHEEL_UNSUPPORTED = -1, PRISM_WHEEL_FACTORY = 0, PRISM_WHEEL_REVERSED = 1, PRISM_WHEEL_CUSTOM = 2 };
+/// NO_ANSWER: the mouse didn't reply (a wireless mouse asleep or out of range). Not a verdict: ask again later.
+enum { PRISM_WHEEL_NO_ANSWER = -2, PRISM_WHEEL_UNSUPPORTED = -1, PRISM_WHEEL_FACTORY = 0, PRISM_WHEEL_REVERSED = 1, PRISM_WHEEL_CUSTOM = 2 };
 /// Reads the wheel mapping of the mouse's active stored profile.
 int32_t prism_wheel_fw_state(void *dev);
 /// Writes reversed (or factory) wheel mapping to the active stored profile and the live copy, then verifies.

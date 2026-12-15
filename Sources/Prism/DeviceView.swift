@@ -208,7 +208,9 @@ struct WheelCard: View {
             }
             if st?.wheelFW == Int32(PRISM_WHEEL_CUSTOM) {
                 Text("The mouse has a custom wheel mapping. Choosing \"firmware\" replaces it.")
-            } else if mouse.isRazer, st?.wheelFW == Int32(PRISM_WHEEL_UNSUPPORTED) {
+            } else if mouse.isRazer, st?.wheelFW == Int32(PRISM_WHEEL_NO_ANSWER) {
+                Text("The mouse isn't answering. Move it to wake it; Prism checks again shortly.")
+            } else if mouse.isRazer, st?.wheelFW == Int32(PRISM_WHEEL_UNSUPPORTED), !state.wheelFirmwareSupported(mouse) {
                 Text("This mouse has no onboard memory, so only Prism can correct it.")
             }
         }

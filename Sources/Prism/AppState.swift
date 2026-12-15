@@ -43,6 +43,8 @@ final class AppState {
     @ObservationIgnored private var saveWork: DispatchWorkItem?
     @ObservationIgnored private var permissionTimer: Timer?
     @ObservationIgnored private var batteryTimer: Timer?
+    @ObservationIgnored private var wheelRetryTimer: Timer?
+    @ObservationIgnored private var wheelRetries = 0
     @ObservationIgnored private var conflictTimer: Timer?
     @ObservationIgnored private var applied: [UInt32: DeviceSettings] = [:]
 
@@ -239,8 +241,46 @@ final class AppState {
     }
 
     func wheelFirmwareSupported(_ m: MouseInfo) -> Bool {
+        if config.wheelFirmwareMice.contains(m.key) { return true }
         guard let fw = status[m.location]?.wheelFW else { return false }
-        return fw != Int32(PRISM_WHEEL_UNSUPPORTED)
+        return fw >= Int32(PRISM_WHEEL_FACTORY)
+    }
+
+    /// Records the firmware wheel state a mouse reported. A mouse that answers once is remembered as
+    /// supported; one that doesn't answer (asleep) is asked again later.
+    private func noteWheel(_ d: RazerDevice, _ fw: Int32) {
+        status[d.location, default: .init()].wheelFW = fw
+        let key = String(format: "1532:%04X", d.pid)
+        if fw >= Int32(PRISM_WHEEL_FACTORY), !config.wheelFirmwareMice.contains(key) { config.wheelFirmwareMice.insert(key) }
+        if fw == Int32(PRISM_WHEEL_NO_ANSWER) { scheduleWheelRetry() }
+    }
+
+    private func probeWheel(_ d: RazerDevice) {
+        d.read({ h, _ in prism_wheel_fw_state(h) }) { [weak self] fw in
+            guard let self else { return }
+            self.noteWheel(d, fw)
+            // Chosen "firmware" but the mouse was reset (e.g. on another computer): write it again.
+            if self.config.mouseWheels[String(format: "1532:%04X", d.pid)] == .firmware, fw == Int32(PRISM_WHEEL_FACTORY) {
+                self.writeWheel(d, reversed: true)
+            }
+            self.updateTaps()
+        }
+    }
+
+    /// Asks mice that didn't answer again: every 10 s for two minutes, then every minute, until they do.
+    private func scheduleWheelRetry() {
+        guard wheelRetryTimer == nil else { return }
+        let interval: TimeInterval = wheelRetries < 12 ? 10 : 60
+        wheelRetryTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                let s = AppState.shared
+                s.wheelRetryTimer = nil
+                let waiting = s.devices.filter { s.status[$0.location]?.wheelFW == Int32(PRISM_WHEEL_NO_ANSWER) }
+                if waiting.isEmpty { s.wheelRetries = 0; return }
+                s.wheelRetries += 1
+                waiting.forEach(s.probeWheel)
+            }
+        }
     }
 
     /// Mouse location → correct in software. Never for a mouse that reverses itself; a mouse set to firmware
@@ -270,7 +310,7 @@ final class AppState {
             guard let self else { return }
             self.status[d.location, default: .init()].wheelBusy = false
             self.status[d.location, default: .init()].wheelFailed = r.0 != 0
-            self.status[d.location, default: .init()].wheelFW = r.1
+            self.noteWheel(d, r.1)
             self.updateTaps()
         }
     }
@@ -282,17 +322,7 @@ final class AppState {
                 self?.status[d.location, default: .init()].charging = v.1 == 1
             }
         }
-        if d.kind == .mouse {
-            d.read({ h, _ in prism_wheel_fw_state(h) }) { [weak self] fw in
-                guard let self else { return }
-                self.status[d.location, default: .init()].wheelFW = fw
-                // Chosen "in the mouse" but the mouse was reset (e.g. on another computer): write it again.
-                if self.config.mouseWheels[String(format: "1532:%04X", d.pid)] == .firmware, fw == Int32(PRISM_WHEEL_FACTORY) {
-                    self.writeWheel(d, reversed: true)
-                }
-                self.updateTaps()
-            }
-        }
+        if d.kind == .mouse { probeWheel(d) }
         if d.hasDPI {
             d.read({ h, _ in (prism_get_dpi(h), prism_get_poll(h)) }) { [weak self] v in
                 guard let self else { return }

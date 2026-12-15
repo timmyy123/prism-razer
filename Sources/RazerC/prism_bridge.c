@@ -363,8 +363,10 @@ void prism_logo_led(void *p, bool on) {
 // MARK: - Wheel direction in mouse memory
 
 /// One request/response, retried while the mouse is busy or asleep. Tries both transaction ids Razer mice use.
-static bool obm(Dev d, uint8_t cls, uint8_t id, uint8_t size, const uint8_t *args, int nargs, struct razer_report *out) {
+/// 1: done. 0: the device refused (not supported / failed). -1: no usable reply (asleep, busy, timed out).
+static int obm(Dev d, uint8_t cls, uint8_t id, uint8_t size, const uint8_t *args, int nargs, struct razer_report *out) {
     const uint8_t txns[2] = { 0x1F, 0x3F };
+    bool refused = false;
     for (int t = 0; t < 2; t++) {
         for (int attempt = 0; attempt < 3; attempt++) {
             struct razer_report r = get_razer_report(cls, id, size);
@@ -372,40 +374,47 @@ static bool obm(Dev d, uint8_t cls, uint8_t id, uint8_t size, const uint8_t *arg
             if (nargs) memcpy(r.arguments, args, (size_t)nargs);
             *out = razer_mouse_transact(d, &r);
             if (out->command_class != cls || out->command_id.id != id) { usleep(20000); continue; }
-            if (out->status == RAZER_CMD_SUCCESSFUL) return true;
-            if (out->status == RAZER_CMD_NOT_SUPPORTED || out->status == RAZER_CMD_FAILURE) break;
+            if (out->status == RAZER_CMD_SUCCESSFUL) return 1;
+            if (out->status == RAZER_CMD_NOT_SUPPORTED || out->status == RAZER_CMD_FAILURE) { refused = true; break; }
             usleep(50000); // busy, or a wireless mouse waking up
         }
     }
-    return false;
+    return refused ? 0 : -1;
 }
 
 static uint8_t active_profile(Dev d) {
     struct razer_report o;
-    if (obm(d, 0x05, 0x84, 0x01, NULL, 0, &o) && o.arguments[0] != 0) return o.arguments[0];
+    if (obm(d, 0x05, 0x84, 0x01, NULL, 0, &o) == 1 && o.arguments[0] != 0) return o.arguments[0];
     return 1; // the built-in profile
 }
 
-/// fnId / code currently assigned to a wheel button, or false if it can't be read.
-static bool wheel_assignment(Dev d, uint8_t profile, uint8_t button, uint8_t *fn, uint8_t *code) {
+/// fnId / code currently assigned to a wheel button. Same results as obm().
+static int wheel_assignment(Dev d, uint8_t profile, uint8_t button, uint8_t *fn, uint8_t *code) {
     struct razer_report o;
     const uint8_t a[3] = { profile, button, 0x00 };
-    if (!obm(d, 0x02, 0x8C, 0x50, a, 3, &o) || o.arguments[1] != button) return false;
+    int r = obm(d, 0x02, 0x8C, 0x50, a, 3, &o);
+    if (r != 1) return r;
+    if (o.arguments[1] != button) return -1;
     *fn = o.arguments[3];
     *code = o.arguments[5];
-    return true;
+    return 1;
 }
 
 int32_t prism_wheel_fw_state(void *p) {
     Dev d = p;
     struct razer_report o;
-    if (!obm(d, 0x02, 0x84, 0x50, NULL, 0, &o)) return PRISM_WHEEL_UNSUPPORTED;
+    int r = obm(d, 0x02, 0x84, 0x50, NULL, 0, &o);
+    if (r < 0) return PRISM_WHEEL_NO_ANSWER;
+    if (r == 0) return PRISM_WHEEL_UNSUPPORTED;
     int count = o.arguments[0];
     bool up = false, down = false;
     for (int i = 1; i <= count && i < 80; i++) { up |= o.arguments[i] == 9; down |= o.arguments[i] == 10; }
     if (!up || !down) return PRISM_WHEEL_UNSUPPORTED;
     uint8_t prof = active_profile(d), f9, c9, f10, c10;
-    if (!wheel_assignment(d, prof, 9, &f9, &c9) || !wheel_assignment(d, prof, 10, &f10, &c10)) return PRISM_WHEEL_UNSUPPORTED;
+    int a9 = wheel_assignment(d, prof, 9, &f9, &c9);
+    int a10 = a9 == 1 ? wheel_assignment(d, prof, 10, &f10, &c10) : a9;
+    if (a9 < 0 || a10 < 0) return PRISM_WHEEL_NO_ANSWER;
+    if (a9 == 0 || a10 == 0) return PRISM_WHEEL_UNSUPPORTED;
     if (f9 == 1 && f10 == 1 && c9 == 9 && c10 == 10) return PRISM_WHEEL_FACTORY;
     if (f9 == 1 && f10 == 1 && c9 == 10 && c10 == 9) return PRISM_WHEEL_REVERSED;
     return PRISM_WHEEL_CUSTOM;
@@ -420,7 +429,7 @@ int32_t prism_wheel_fw_set(void *p, bool reversed) {
             uint8_t code = reversed ? (b == 9 ? 10 : 9) : b;
             // [profile, button, mode normal, fn "mouse button", size 1, code, 0...]
             const uint8_t a[10] = { profiles[i], b, 0x00, 0x01, 0x01, code, 0, 0, 0, 0 };
-            if (!obm(d, 0x02, 0x0C, 0x50, a, 10, &o)) return -1;
+            if (obm(d, 0x02, 0x0C, 0x50, a, 10, &o) != 1) return -1;
         }
     }
     return prism_wheel_fw_state(p) == (reversed ? PRISM_WHEEL_REVERSED : PRISM_WHEEL_FACTORY) ? 0 : -1;
