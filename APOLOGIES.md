@@ -10,7 +10,7 @@ A record of the mistakes Claude (the AI assistant that built Prism with Timmy) m
 
 **Fix.** The release was turned into a draft, then deleted together with its tag. Nothing is published until the build is notarized and stapled and has been checked to open cleanly.
 
-**Status.** Release deleted. Waiting on notarization credentials.
+**Status.** Resolved. v1.0 was republished on 15 December 2026, signed, notarized by Apple and stapled, and checked to open as a downloaded file without a warning.
 
 ## Put maintainer release steps in the README (15 December 2026)
 
