@@ -40,7 +40,7 @@ make_dmg() { # name, arch ("" = universal)
   DMGS+=("$dmg")
 }
 DMGS=()
-make_dmg "" ""
+make_dmg "-universal" ""
 make_dmg "-arm64" arm64
 make_dmg "-x64" x86_64
 
