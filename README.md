@@ -45,14 +45,14 @@ Requires macOS 26 or later.
 
 Measured on an Apple M1 Pro (32 GB), macOS 27.3, with a Razer Orochi V2 and a Razer Huntsman attached.
 
-### Scroll correction: Prism vs Scroll Reverser 2.1.1
+### Scroll correction: Prism vs Scroll Reverser
 
 Both apps set the same way: reverse the Orochi V2, 3 lines per notch. A test hook at the very start of the macOS input pipeline stamped every wheel notch with the time and its direction; a listener after every app's hook read the stamp. That gives the delay each app adds and confirms it really reversed the notch (both reversed every one). Two interleaved rounds of about 250 real notches per app, with a no-app baseline in each round.
 
 | | Delay added per notch (median) | CPU per notch | Memory |
 |---|---|---|---|
-| **Prism 1.0.2** | **0.21 to 0.23 ms** | **0.17 to 0.18 ms** | **17 MB** |
-| Scroll Reverser 2.1.1 | 0.27 to 0.28 ms | 1.1 to 2.1 ms | 30 MB |
+| **Prism** | **0.21 to 0.23 ms** | **0.17 to 0.18 ms** | **17 MB** |
+| Scroll Reverser | 0.27 to 0.28 ms | 1.1 to 2.1 ms | 30 MB |
 
 - The delay is the same to the eye: a 1000 Hz mouse only reports every 1 ms. The slowest 1 % of notches take about 5 ms even with no app hooked in, so that is macOS, not either app.
 - Prism uses 6 to 12 times less CPU per notch. Its hook runs on its own real-time thread, so windows and lighting never delay a scroll.
@@ -64,8 +64,8 @@ Settled is 30 s with the wheel untouched. Startup is the first 5 s after launch.
 
 | | Settled CPU | Settled wakeups | Startup CPU | Startup wakeups |
 |---|---|---|---|---|
-| **Prism 1.0.2** | **0 ms/s** | **0 /s** | **0.75 ms/s** | **2.8 /s** |
-| Scroll Reverser 2.1.1 | 0.29 ms/s | 0.17 /s | 6.4 ms/s | 20.8 /s |
+| **Prism** | **0 ms/s** | **0 /s** | **0.75 ms/s** | **2.8 /s** |
+| Scroll Reverser | 0.29 ms/s | 0.17 /s | 6.4 ms/s | 20.8 /s |
 
 ### Firmware vs software wheel correction
 
@@ -81,7 +81,7 @@ Each app ran on its own (Razer apps fight over the devices), settled for 12 s, t
 | **Prism**: rainbow wave | 0.0 % | 17 MB | 1 |
 | **Prism**: fire, a custom effect streamed at 30 fps | 1.6 % | 17 MB | 1 |
 | **Prism**: fire, Studio window open (live preview) | 6.0 % | 52 MB | 1 |
-| Razer macOS 0.4.10 (Electron), its saved effect, window closed | 0.1 % | 131 MB | 4 |
+| Razer macOS (Electron), its saved effect, window closed | 0.1 % | 131 MB | 4 |
 
 - **Firmware effects.** When the active effect is one layer the device can run itself (static, spectrum, horizontal rainbow wave, breathing, reactive, starlight), Prism sends one command and the firmware animates it: no timer, no USB traffic.
 - **Streamed effects.** Anything firmware can't do is rendered by Prism and sent as custom frames. Rendering 132 LEDs takes microseconds; the 1.6 % is USB traffic. Frame packets are written without waiting for the device's reply, only keyboard rows that changed are sent, and nothing is sent when a frame is identical to the last one.
