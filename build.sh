@@ -24,7 +24,7 @@ if [ ! -f Resources/AppIcon.icns ] || [ Tools/make_icon.swift -nt Resources/AppI
 fi
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # Translations: regenerate (fails if any UI string lacks a translation), then bundle.
-python3 -I Tools/gen_locales.py
+swift Tools/gen_locales.swift
 for l in Resources/*.lproj; do ditto "$l" "$APP/Contents/Resources/$(basename "$l")"; done
 strip -x "$APP/Contents/MacOS/Prism"
 if [ "${SIGN_ID:--}" = "-" ]; then
