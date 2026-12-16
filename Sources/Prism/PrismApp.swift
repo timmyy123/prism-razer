@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppState.shared.start()
             if CommandLine.arguments.contains("--open") || CommandLine.arguments.contains("--studio") { MainWindow.show() }
             if CommandLine.arguments.contains("--settings") { SettingsWindow.show() }
+            if CommandLine.arguments.contains("--gallery") { AppState.shared.studioRoute = .gallery; MainWindow.show() }
             // --device "Name": open the window on that device's page.
             if let i = CommandLine.arguments.firstIndex(of: "--device"), i + 1 < CommandLine.arguments.count {
                 let name = CommandLine.arguments[i + 1]

@@ -19,7 +19,8 @@ enum SynapseImport {
     /// Reads a Synapse export. `layouts` are the connected devices' layouts, so key selections land on them.
     static func read(_ url: URL, layouts: [Layout]) throws -> Imported {
         var data = try Data(contentsOf: url)
-        if data.starts(with: [0x50, 0x4B]) { guard let inner = unzip(data) else { throw Failure.notSynapse }; data = inner }
+        // A zip: Synapse 3's own format, or a .ChromaEffects someone zipped up again.
+        for _ in 0..<2 where data.starts(with: [0x50, 0x4B]) { guard let inner = unzip(data) else { throw Failure.notSynapse }; data = inner }
         let sources: [(name: String, layers: [SourceLayer])]
         if let s3 = synapse3(data) { sources = [s3] }
         else if let s4 = synapse4(data) { sources = s4 }
@@ -88,6 +89,9 @@ enum SynapseImport {
         var opacity = 1.0
         var regions: [Region] = []
     }
+
+    /// Whether Prism has an equivalent for a Synapse effect type (as the gallery tags them, e.g. "colorwheel").
+    static func supports(_ type: String) -> Bool { kind(type) != nil }
 
     private static func kind(_ t: String) -> LayerKind? {
         let t = t.lowercased()
@@ -320,7 +324,7 @@ enum SynapseImport {
 
     // MARK: - Zip
 
-    /// The first XML or JSON file in a zip archive (stored or deflated).
+    /// The first XML, JSON or .ChromaEffects file in a zip archive (stored or deflated).
     private static func unzip(_ data: Data) -> Data? {
         let b = [UInt8](data)
         func u16(_ o: Int) -> Int { Int(b[o]) | Int(b[o + 1]) << 8 }
@@ -337,7 +341,7 @@ enum SynapseImport {
             let nameLen = u16(o + 28), extra = u16(o + 30), comment = u16(o + 32), local = u32(o + 42)
             let name = String(decoding: b[(o + 46)..<min(b.count, o + 46 + nameLen)], as: UTF8.self).lowercased()
             o += 46 + nameLen + extra + comment
-            guard name.hasSuffix(".xml") || name.hasSuffix(".json") else { continue }
+            guard name.hasSuffix(".xml") || name.hasSuffix(".json") || name.hasSuffix(".chromaeffects") else { continue }
             guard local + 30 <= b.count, u32(local) == 0x0403_4B50 else { return nil }
             let start = local + 30 + u16(local + 26) + u16(local + 28)
             guard start + csize <= b.count, usize < 64 << 20 else { return nil }

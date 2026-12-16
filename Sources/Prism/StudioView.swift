@@ -3,7 +3,7 @@ import AppKit
 import UniformTypeIdentifiers
 
 enum Route: Hashable {
-    case effect(UUID), device(UInt32)
+    case effect(UUID), device(UInt32), gallery
 }
 
 /// The app window: devices first, then the Studio (layered effects across devices, like Chroma Studio).
@@ -12,6 +12,8 @@ struct MainView: View {
     @State private var route: Route?
     @State private var importing = false
     @State private var importAlert: (title: String, message: String)?
+    /// Kept while the window is open, so going back to the gallery doesn't load it again.
+    @State private var gallery = GalleryModel()
 
     var body: some View {
         NavigationSplitView {
@@ -39,6 +41,9 @@ struct MainView: View {
                         }
                     }
                 }
+                Section("Gallery") {
+                    Text("Chroma Gallery").tag(Route.gallery)
+                }
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 230)
             // Drop a Synapse export on the sidebar to import it.
@@ -58,9 +63,15 @@ struct MainView: View {
                     Button { route = .effect(state.newEffect()) } label: { Label("New Effect", systemImage: "plus") }
                         .help("New Effect")
                 }
+                ToolbarSpacer(.fixed)
                 ToolbarItem {
-                    Button { importing = true } label: { Label("Import Synapse Effect…", systemImage: "square.and.arrow.down") }
-                        .help("Import Synapse Effect…")
+                    Menu {
+                        Button("Import Synapse Effect…") { importing = true }
+                        Button("Browse Chroma Gallery…") { route = .gallery }
+                    } label: { Label("Import", systemImage: "square.and.arrow.down") }
+                        // An icon-only glass circle like the buttons beside it.
+                        .menuIndicator(.hidden)
+                        .help("Import")
                 }
                 // Separate glass for each button, not one shared pill.
                 ToolbarSpacer(.fixed)
@@ -111,6 +122,7 @@ struct MainView: View {
     @ViewBuilder private var detail: some View {
             switch route {
             case .effect(let id): EffectEditor(effectID: id).id(id)
+            case .gallery: GalleryView(model: gallery)
             case .device(let loc):
                 if let d = state.devices.first(where: { $0.location == loc }) { DeviceView(device: d).id(loc) }
                 else { Text("Device disconnected").foregroundStyle(.secondary) }
