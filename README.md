@@ -1,34 +1,90 @@
 # Prism
 
-A native macOS menu-bar app for Razer peripherals: Chroma-style layered lighting effects you can edit, on-device effects, DPI / polling rate / battery for mice, and mouse-wheel correction, in software or inside the mouse itself. Written in Swift and C. No Electron, no web view, no analytics, no crash reporting, no network code.
+A native macOS menu-bar app for Razer peripherals: layered lighting effects you can edit, on-device effects, DPI and battery, and mouse-wheel correction in software or inside the mouse itself. Written in Swift and C. No Electron, no web view, no analytics, no crash reporting, no network code.
 
 Built on the device protocol and device list from [1kc/razer-macos](https://github.com/1kc/razer-macos) (librazermacos, from OpenRazer) and the scroll-reversal technique from [pilotmoon/Scroll-Reverser](https://github.com/pilotmoon/Scroll-Reverser).
 
+## Download
+
+| Build | Size | Link (always the newest release) |
+|---|---|---|
+| Apple silicon (arm64) | 0.9 MB DMG | [llmhub.com.au/prism/download/arm64](https://llmhub.com.au/prism/download/arm64) |
+| Intel (x64) | 0.9 MB DMG | [llmhub.com.au/prism/download/x64](https://llmhub.com.au/prism/download/x64) |
+| Universal (both) | 1.3 MB DMG | [llmhub.com.au/prism/download](https://llmhub.com.au/prism/download) |
+
+Each single-architecture DMG is under 1 MB. Every release on the [Releases page](https://github.com/timmyy123/prism-razer/releases) has `Prism-<version>-arm64.dmg`, `Prism-<version>-x64.dmg`, `Prism-<version>-universal.dmg` and a `SHA256SUMS.txt`. All are signed with a Developer ID and notarized by Apple.
+
+Requires macOS 26 or later.
+
 ## What makes Prism different
 
-- **Corrects the mouse wheel inside the mouse.** On Razer mice with onboard memory, "REAL-NATURAL (firmware)" rewrites what the mouse's own firmware sends for wheel up and wheel down, in its stored profile. After that nothing runs on the Mac, so it has 0 overhead: no event tap, no permission, no app. It survives unplugging, and one click restores the factory setting. We haven't found another tool, Synapse included, that offers this.
-- **Opinionated scrolling, and no trackpad option.** Apple's default mouse direction (it calls it "natural") is ANTI-HUMAN, so every mouse wheel scrolls REAL-NATURAL from the first launch. Trackpads stay exactly as Apple ships them, and Prism deliberately has no switch to reverse them: a reversed trackpad is just as anti-human.
+- **Corrects the mouse wheel inside the mouse.** On Razer mice with onboard memory, "REAL-NATURAL (firmware)" swaps what the mouse's own firmware sends for wheel up and wheel down, in its stored profile. After that nothing runs on the Mac: no event hook, no permission, no app. It survives unplugging, and one click restores the factory setting.
+- **Opinionated scrolling.** Apple's default mouse direction (it calls it "natural") is ANTI-HUMAN, so every mouse wheel scrolls REAL-NATURAL from the first launch. Trackpads stay exactly as Apple ships them, and there is deliberately no switch to reverse them.
+- **Polling rate is always the highest.** It is not a setting: any mouse or keyboard reading below 1000 Hz is raised to 1000 Hz when it connects, and nothing is ever lowered (2000 to 8000 Hz devices are left alone). The device page shows the rate and says so.
+- **Nothing runs in the background.** No timers and no polling. Devices are found through IOKit notifications; a sleeping wireless mouse is asked again on its next use; battery is read when you open its page; Synapse holding a device is re-checked when an app quits.
 - **Simple lighting runs in the device's firmware at 0 % CPU.** Prism only renders effects the hardware can't do itself.
-- **Native and small.** Swift and C, 17 MB of memory, no analytics, no crash reporting, no network code.
 
 ## Features
 
-- **Studio effects**, rendered by Prism and streamed to the device as custom frames. Stack any number of layers, each with its own colours, speed, angle, opacity and blend mode (normal, add, multiply, screen, lighten):
-  static, breathing, spectrum cycle, wave, gradient, wheel, starlight, fire, reactive (key press), ripple (key press), custom paint.
-  Each layer can be limited to a set of keys you pick on the preview, like Chroma Studio.
-- **Real key layout preview** for full-size and tenkeyless boards (macro-key boards included): what you see is the keyboard you have, and effects use the physical key positions.
-- **One effect, every device**: the same effect drives keyboards (per key), mice (logo / wheel / side zones) and single-zone devices. Ripples travel from the keyboard to the mouse.
-- **Firmware offload**: when the active effect is something the device can run itself, Prism hands it to the firmware and uses 0 % CPU. Only effects firmware can't do are streamed.
-- **On-device effects** (static, breathing, spectrum, wave, reactive, starlight) can also be picked per device: they cost zero CPU and keep going after Prism quits.
-- **Mice**: DPI with saved stages, polling rate (125 / 500 / 1000 Hz), battery and charging state.
-- **Mouse wheel direction per mouse**: ANTI-HUMAN (macOS), REAL-NATURAL (software: Prism corrects it while running) or REAL-NATURAL (firmware: stored in the mouse, 0 overhead, works without Prism). Mice without onboard memory get the first two; other brands follow the global switch. Smooth scrolling is kept. Trackpads are never touched.
+- **Studio effects**, rendered by Prism and streamed to the device as custom frames. Stack any number of layers, each with its own colours, speed, angle, opacity and blend mode (normal, add, multiply, screen, lighten): static, breathing, spectrum cycle, wave, gradient, wheel, starlight, fire, reactive (key press), ripple (key press), custom paint. Each layer can be limited to keys you pick on the preview.
+- **Real key layout preview** for full-size and tenkeyless boards (macro-key boards included). Effects use the physical key positions.
+- **One effect, every device**: the same effect drives keyboards (per key), mice (logo, wheel and side zones) and single-zone devices. Ripples travel from the keyboard to the mouse.
+- **Firmware offload**: when the active effect is something the device can run itself, Prism hands it to the firmware and uses 0 % CPU.
+- **On-device effects** (static, breathing, spectrum, wave, reactive, starlight) per device: zero CPU, and they keep going after Prism quits.
+- **Mouse wheel, per mouse**: ANTI-HUMAN (macOS), REAL-NATURAL (software) or REAL-NATURAL (firmware). Mice without onboard memory get the first two.
+- **Scroll acceleration switch, per mouse**: turn it off and every notch scrolls the same distance (1 to 10 lines), however fast you spin.
+- **Mice**: DPI with saved stages, battery and charging state, polling rate shown (always the highest).
 - **Hot-plug**: devices appear and disappear as you plug them; settings are remembered per model.
-- **Takes control back** from Razer Synapse / Razer macOS: if another app holds a device exclusively, Prism says so and offers to quit it.
-- **Settings window** (menu bar → Settings…): launch at login, app language, frame rate, scroll reversal, privacy and credits.
+- **Takes control back** from Razer Synapse and Razer macOS: if another app holds a device exclusively, Prism says so and offers to quit it.
 - **7 languages**: English, Español, Português (Brasil), Français, Deutsch, Русский, Italiano. Follows the system language, or pick one for Prism alone in Settings.
-- Liquid Glass UI on macOS 26+.
+- Liquid Glass UI.
 
 147 devices are known by name (keyboards, Blade laptops, mice, mats, docks, headsets, accessories, eGPU).
+
+## Benchmarks
+
+Measured on an Apple M1 Pro (32 GB), macOS 27.3, with a Razer Orochi V2 and a Razer Huntsman attached.
+
+### Scroll correction: Prism vs Scroll Reverser 2.1.1
+
+Both apps set the same way: reverse the Orochi V2, 3 lines per notch. A test hook at the very start of the macOS input pipeline stamped every wheel notch with the time and its direction; a listener after every app's hook read the stamp. That gives the delay each app adds and confirms it really reversed the notch (both reversed every one). Two interleaved rounds of about 250 real notches per app, with a no-app baseline in each round.
+
+| | Delay added per notch (median) | CPU per notch | Memory |
+|---|---|---|---|
+| **Prism 1.0.2** | **0.21 to 0.23 ms** | **0.17 to 0.18 ms** | **17 MB** |
+| Scroll Reverser 2.1.1 | 0.27 to 0.28 ms | 1.1 to 2.1 ms | 30 MB |
+
+- The delay is the same to the eye: a 1000 Hz mouse only reports every 1 ms. The slowest 1 % of notches take about 5 ms even with no app hooked in, so that is macOS, not either app.
+- Prism uses 6 to 12 times less CPU per notch. Its hook runs on its own real-time thread, so windows and lighting never delay a scroll.
+- CPU per notch is each app's CPU time while scrolling, minus its own idle rate, divided by the notches.
+
+### Idle and startup
+
+Settled is 30 s with the wheel untouched. Startup is the first 5 s after launch.
+
+| | Settled CPU | Settled wakeups | Startup CPU | Startup wakeups |
+|---|---|---|---|---|
+| **Prism 1.0.2** | **0 ms/s** | **0 /s** | **0.75 ms/s** | **2.8 /s** |
+| Scroll Reverser 2.1.1 | 0.29 ms/s | 0.17 /s | 6.4 ms/s | 20.8 /s |
+
+### Firmware vs software wheel correction
+
+On the Orochi V2, with the firmware swap active the mouse sends wheel notches no faster than one per 14 ms. With software correction it sends them as fast as one per 7.9 ms. The median gap is the same (about 20 ms), so normal scrolling feels identical, but very fast spins feel smoother in software mode.
+
+### Lighting
+
+Each app ran on its own (Razer apps fight over the devices), settled for 12 s, then was sampled once a second for 30 s with no window on screen unless stated. CPU is the mean `top` reading; RAM is the physical footprint, summed over all of an app's processes. Re-run with `Tools/bench.sh` (it uses a throwaway settings file, yours is not touched).
+
+| App and state | CPU | RAM | Processes |
+|---|---|---|---|
+| **Prism**: static colour | 0.0 % | 16 MB | 1 |
+| **Prism**: rainbow wave | 0.0 % | 17 MB | 1 |
+| **Prism**: fire, a custom effect streamed at 30 fps | 1.6 % | 17 MB | 1 |
+| **Prism**: fire, Studio window open (live preview) | 6.0 % | 52 MB | 1 |
+| Razer macOS 0.4.10 (Electron), its saved effect, window closed | 0.1 % | 131 MB | 4 |
+
+- **Firmware effects.** When the active effect is one layer the device can run itself (static, spectrum, horizontal rainbow wave, breathing, reactive, starlight), Prism sends one command and the firmware animates it: no timer, no USB traffic.
+- **Streamed effects.** Anything firmware can't do is rendered by Prism and sent as custom frames. Rendering 132 LEDs takes microseconds; the 1.6 % is USB traffic. Frame packets are written without waiting for the device's reply, only keyboard rows that changed are sent, and nothing is sent when a frame is identical to the last one.
 
 ## Build and run
 
@@ -38,91 +94,40 @@ Requirements: macOS 26 or later, Xcode command-line tools (Swift 6).
 ./build.sh install
 ```
 
-This builds, installs to `/Applications/Prism.app` and launches it. Run it from `/Applications`: that is the copy macOS grants permissions to and the one "Launch at login" registers.
+This builds for this Mac's chip at low priority on half the cores, installs to `/Applications/Prism.app` and launches it. Run it from `/Applications`: that is the copy macOS grants permissions to and the one "Launch at login" registers. `UNIVERSAL=1 ./build.sh` builds for Apple silicon and Intel.
 
-Opening `Prism.app` again (Finder / Spotlight), or launching with `--studio`, opens the Studio window; `--settings` opens Settings.
+`build.sh` signs with the first "Developer ID Application" identity in your keychain (or `SIGN_ID=…`), falling back to ad hoc. macOS ties Accessibility and Input Monitoring grants to the signature: with a fixed identity they survive rebuilds, with ad hoc they are lost every time.
 
-`build.sh` produces a universal (Apple silicon + Intel) app. It signs with the first "Developer ID Application" identity in your keychain (or `SIGN_ID=…`), falling back to ad hoc. macOS ties Accessibility / Input Monitoring grants to the signature: with a fixed identity they survive rebuilds, with ad hoc they are lost every time. If scroll reversal stops working after switching signatures, add `/Applications/Prism.app` again under System Settings → Privacy & Security → Accessibility.
+`NOTARY_PROFILE=<keychain profile> ./release.sh` builds the three notarized DMGs into `build/`.
+
+Opening `Prism.app` again (Finder, Spotlight), or launching with `--studio`, opens the Studio window; `--settings` opens Settings; `--device "Name"` opens a device's page.
 
 ### Permissions
 
 | Feature | Permission | Asked when |
 |---|---|---|
-| Wheel correction in software ("REAL-NATURAL (software)") | Accessibility | a mouse uses it; it is the default |
-| Reactive / ripple layers | Input Monitoring | the active effect has one, and a device is in studio mode |
+| REAL-NATURAL (software), scroll acceleration off | Accessibility | a mouse uses it; REAL-NATURAL (software) is the default |
+| Reactive and ripple layers | Input Monitoring | the active effect has one, and a device shows Studio effects |
 
-Neither is requested otherwise, and the event taps only exist while a feature needs them. A mouse corrected in its own firmware needs no permission at all.
+Neither is requested otherwise, and the event hooks only exist while a feature needs them. A mouse corrected in its own firmware needs no permission at all.
 
-### Quit Razer Synapse / Razer macOS first
+### Quit Razer Synapse and Razer macOS first
 
-Those apps open the devices exclusively and keep rewriting the lighting. Prism detects this and shows a banner with a Quit button; once the other app is gone, Prism re-applies everything.
+Those apps open the devices exclusively and keep rewriting the lighting. Prism shows a banner with a Quit button; once the other app is gone, Prism re-applies everything.
 
 ## How it is built
 
 | Part | Language | Notes |
 |---|---|---|
 | USB HID driver | C | Vendored librazermacos (`Sources/RazerC/vendor`), compiled `-Os` |
-| Bridge | C | `prism_bridge.c`: typed API, device discovery, exclusive-owner check, scroll SPI |
-| Effects engine | Swift + SIMD | One timer on one queue, buffers allocated once per device, frame diffing, sleeps when nothing moves |
-| Devices / input | Swift | IOKit hot-plug notifications, CGEvent taps |
-| UI | SwiftUI + AppKit + Core Animation | Live preview is plain `CALayer`s: one colour change per LED per frame, no layout, no drawing |
+| Bridge | C | `prism_bridge.c`: typed API, device discovery, exclusive-owner check, wheel firmware, polling rate |
+| Effects engine | Swift + SIMD | One timer on one queue, only while an effect animates; buffers allocated once per device, frame diffing |
+| Devices and input | Swift | IOKit hot-plug notifications, CGEvent taps (scroll on a real-time thread) |
+| UI | SwiftUI + AppKit + Core Animation | Live preview is plain `CALayer`s: one colour change per LED per frame |
 
-About 3,000 lines of Swift plus the C driver. The app bundle is 1.7 MB.
+About 4,000 lines of Swift plus the C driver. Settings live in one JSON file, `~/Library/Application Support/Prism/config.json`.
 
-Settings live in one JSON file, `~/Library/Application Support/Prism/config.json`.
-
-## Benchmarks
-
-Measured on an Apple M1 Pro (32 GB), macOS 27.3, Razer Huntsman attached. Each app ran on its own (Razer apps fight over the devices), settled for 12 s, then was sampled once a second for 30 s with no window on screen unless stated. CPU is the mean `top` reading, summed over all of an app's processes; RAM is the physical footprint (Activity Monitor's "Memory"), summed the same way. Re-run with `Tools/bench.sh` (it uses a throwaway settings file, yours is not touched).
-
-| App / state | CPU | RAM | Processes |
-|---|---|---|---|
-| **Prism**: static colour | 0.0 % | 16 MB | 1 |
-| **Prism**: rainbow wave | 0.0 % | 17 MB | 1 |
-| **Prism**: fire, a custom effect streamed at 30 fps | 1.6 % | 17 MB | 1 |
-| **Prism**: fire, Studio window open (live preview) | 6.0 % | 52 MB | 1 |
-| **Prism**: lighting off, scroll reversal only | 0.1 % | 18 MB | 1 |
-| Razer macOS 0.4.10 (Electron), its saved effect, window closed | 0.1 % | 131 MB | 4 |
-| Scroll Reverser 2.1.1, idle | 0.0 % | 14 MB | 1 |
-
-On disk: Prism 1.7 MB, Razer macOS 362 MB, Scroll Reverser 3.9 MB.
-
-Replacing both apps with Prism: **145 MB across 5 processes becomes 17 MB in one.**
-
-### How Prism stays at 0 %
-
-Lighting works the way Razer Synapse splits it:
-
-- **Firmware effects.** When the active effect is one layer the device can run itself (static, spectrum, horizontal rainbow wave, breathing, reactive, starlight), Prism sends one command and the device's firmware animates it. No timer, no USB traffic, 0 % CPU, same as the reference apps.
-- **Streamed effects.** Anything firmware can't do (layer stacks, per-key selections, gradients, wheel, fire, ripple, painted keys) is rendered by Prism and sent as custom frames, like Synapse's Chroma Studio. Rendering 132 LEDs takes microseconds; the 1.6 % is USB traffic. To keep it low, frame packets are written without waiting for the device's reply, only keyboard rows that changed are sent, and nothing is sent when a frame is identical to the last one.
-
-### Notes
-
-- Razer macOS was measured with whatever effect it had saved, an on-device one. It has no equivalent of the streamed custom effects.
-- The Studio's live preview is composited by the GPU (one Core Animation layer per key); the CPU only hands it new colours. The window costs ~35 MB while open; macOS keeps part of those UI caches after it closes.
-- An earlier build streamed every effect, including plain waves: 2.1 % CPU for a wave on keyboard + mouse. Moving simple effects to firmware took that to 0.0 %.
-- Scroll reversal costs nothing at rest in either app; per-event cost under heavy scrolling was not measured.
-
-## What happens when a device is unplugged
-
-Prism listens for USB attach / detach from IOKit, so nothing polls. When a device goes away:
-
-- its USB handle is closed and its work queue is released;
-- the render timer stops if no device is left in studio mode (and the Studio preview is closed);
-- the key listener used by reactive / ripple layers is removed if no studio device needs it;
-- the battery check skips it.
-
-Plugging it back in reopens it, re-applies its saved settings (brightness, DPI, polling rate, on-device effect) and resumes the active effect. No action needed.
-
-Checked live on the test machine, Huntsman + Orochi animating a wave:
-
-| | CPU | Threads | RAM |
-|---|---|---|---|
-| Both plugged in | 1.9 % | 7 | 16 MB |
-| Both unplugged | 0.0 % | 3 | 18 MB |
-| Keyboard plugged back in | 2.0 % | 5 | 18 MB |
-
-With nothing attached the render queue and device queues are gone entirely (no samples on them). What remains is the menu-bar item and a two-minute battery timer that has nothing to do.
+When a device is unplugged its USB handle and work queue are released, the render timer stops if no device still needs it, and the key listener goes if nothing uses it. With nothing attached, Prism is the menu-bar item and nothing else. Plugging a device back in re-applies its saved settings and resumes the active effect.
 
 ## Files
 
@@ -135,7 +140,11 @@ Sources/Prism/         Swift app
   KeyboardLayout.swift physical key geometry → LED matrix cells
   DeviceCatalog.swift  generated from razer-macos device JSON (Tools/gen_catalog.py)
 Resources/*.lproj      translations (generated by Tools/gen_locales.py; the build fails if a UI string has no translation)
-Tools/                 catalog generator, icon renderer, benchmark script, locale generator
+Tools/                 catalog generator, icon renderer, lighting benchmark, locale generator
 build.sh               builds build/Prism.app
-release.sh             signed (and notarized) DMG for distribution
+release.sh             signed and notarized DMGs (universal, arm64, x64)
 ```
+
+## License
+
+GPL-2.0, like the librazermacos driver it includes.
