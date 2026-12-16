@@ -63,6 +63,10 @@ final class Engine: @unchecked Sendable {
     /// Canvas bounds over every device, for effects that span the whole canvas (gradient, fire, wheel).
     private var bmin = SIMD2<Float>(0, 0), bspan = SIMD2<Float>(1, 1)
     private var previewOverride: Effect?
+    /// The Studio canvas exists but its window can't be seen: don't render it.
+    private var previewHidden = false
+    /// The editor whose canvas is shown.
+    private var previewOwner: UUID?
     private var hits: [KeyHit] = []
     private var brightness: Float = 1
     private var fps = 30
@@ -96,9 +100,10 @@ final class Engine: @unchecked Sendable {
         }
     }
 
-    /// Tiles shown in the Studio canvas. Empty when it's closed.
-    func setPreview(_ items: [PreviewItem]) {
+    /// Tiles shown in the Studio canvas by the editor `owner`.
+    func setPreview(_ items: [PreviewItem], owner: UUID) {
         q.async { [self] in
+            previewOwner = owner
             guard items != previewItems else { return }
             previewItems = items
             rebuild()
@@ -107,6 +112,34 @@ final class Engine: @unchecked Sendable {
             wake()
         }
     }
+
+    /// The editor `owner` closed. Switching effects opens the next editor before the last one closes,
+    /// so this does nothing once another editor has taken the canvas.
+    func endPreview(owner: UUID) {
+        q.async { [self] in
+            guard previewOwner == owner else { return }
+            previewOwner = nil
+            previewOverride = nil
+            previewItems = []
+            rebuild()
+            timer?.cancel(); timer = nil
+            wake()
+        }
+    }
+
+    /// The Studio canvas's window was hidden or shown again.
+    func setPreviewHidden(_ hidden: Bool) {
+        q.async { [self] in
+            guard hidden != previewHidden else { return }
+            previewHidden = hidden
+            for t in targets where t.device == nil { t.rendered = false }
+            timer?.cancel(); timer = nil
+            wake()
+        }
+    }
+
+    /// Canvas tiles are on screen and need frames.
+    private var previewShown: Bool { !previewItems.isEmpty && !previewHidden }
 
     /// x, y normalised on a full-size keyboard (0…1). Use y > 1 or x > 1 for "off keyboard" (mouse).
     func hit(x: Float, y: Float, row: Int = -1, col: Int = -1) {
@@ -211,7 +244,7 @@ final class Engine: @unchecked Sendable {
         if timer == nil {
             let t = DispatchSource.makeTimerSource(queue: q)
             // The on-screen canvas renders at 60 fps; devices still get frames at `fps` (see tick()).
-            let interval = previewItems.isEmpty ? 1.0 / Double(max(5, min(60, fps))) : 1.0 / 60
+            let interval = !previewShown ? 1.0 / Double(max(5, min(60, fps))) : 1.0 / 60
             t.schedule(deadline: .now(), repeating: interval, leeway: .milliseconds(4))
             t.setEventHandler { [weak self] in self?.tick() }
             timer = t
@@ -230,16 +263,19 @@ final class Engine: @unchecked Sendable {
         hits.removeAll { t - $0.t > hitLife }
         var animated = false
         var input = false
-        for p in targets.flatMap(\.layers) {
-            if p.layer.kind.isAnimated { animated = true }
-            if p.layer.kind.isInput { input = true }
+        let shown = previewShown
+        for tg in targets where tg.device != nil || shown {
+            for p in tg.layers {
+                if p.layer.kind.isAnimated { animated = true }
+                if p.layer.kind.isInput { input = true }
+            }
         }
         var anyPending = false
-        let deviceDue = previewItems.isEmpty || t - lastDeviceFrame >= 1.0 / Double(max(5, min(60, fps))) - 0.002
+        let deviceDue = !previewShown || t - lastDeviceFrame >= 1.0 / Double(max(5, min(60, fps))) - 0.002
         if deviceDue { lastDeviceFrame = t }
         for target in targets {
             if target.device != nil && !deviceDue { if target.pending { anyPending = true }; continue }
-            if target.device == nil && !target.live && target.rendered { continue }
+            if target.device == nil && (!previewShown || (!target.live && target.rendered)) { continue }
             render(target, t: t)
             target.rendered = true
             if let dev = target.device {
@@ -259,7 +295,7 @@ final class Engine: @unchecked Sendable {
         }
         let busy = animated || (input && !hits.isEmpty) || anyPending
         // Keep ticking slowly while the editor preview is open so edits show up; otherwise sleep.
-        if !busy && previewItems.isEmpty { sleep() }
+        if !busy && !previewShown { sleep() }
     }
 
     /// Bit per keyboard row whose colours differ from the last frame sent (all rows if unknown).

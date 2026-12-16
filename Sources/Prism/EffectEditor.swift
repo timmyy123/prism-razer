@@ -63,6 +63,8 @@ struct EffectEditor: View {
     }
 
     /// Canvas view: nil = Arrange (every device), else one device shown big for per-key editing.
+    /// This editor, so closing it never clears the canvas of the editor that replaced it.
+    @State private var editorID = UUID()
     @State private var focusID: String?
     /// The user picked "Arrange" themselves: don't jump back to the keyboard.
     @State private var arrangePicked = false
@@ -177,11 +179,11 @@ struct EffectEditor: View {
         }
         .onAppear {
             if selectedLayer == nil { selectedLayer = effect.wrappedValue.layers.last?.id }
-            state.engine.setPreview(previewItems)
+            state.engine.setPreview(previewItems, owner: editorID)
             // The canvas shows this effect even when it isn't the active one.
             previewSync()
         }
-        .onChange(of: previewItems) { state.engine.setPreview(previewItems) }
+        .onChange(of: previewItems) { state.engine.setPreview(previewItems, owner: editorID) }
         // Open on the keyboard (once devices are known), ready for per-key work.
         .onChange(of: items.map(\.id), initial: true) { _, ids in
             if let f = focusID, ids.contains(f) { return }
@@ -189,8 +191,7 @@ struct EffectEditor: View {
         }
         .onChange(of: state.config.effects[i]) { previewSync() }
         .onDisappear {
-            state.engine.setPreview([])
-            state.engine.previewEffect(nil)
+            state.engine.endPreview(owner: editorID)
         }
         // The name field is the title; the toolbar would only repeat it.
         .navigationTitle(effect.wrappedValue.name)
@@ -690,14 +691,29 @@ final class LEDNSView: NSView {
 
     override var isFlipped: Bool { true }
 
+    private var occlusionObserver: NSObjectProtocol?
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window != nil { start() } else { stop() }
+        if let o = occlusionObserver { NotificationCenter.default.removeObserver(o); occlusionObserver = nil }
+        guard let w = window else { stop(); return }
+        occlusionObserver = NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: w, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.visibilityChanged() }
+        }
+        visibilityChanged()
+    }
+
+    /// The preview only runs while its window can be seen: hidden, minimised or in another Space it costs nothing.
+    private func visibilityChanged() {
+        let visible = window?.occlusionState.contains(.visible) == true
+        engine.setPreviewHidden(!visible)
+        if visible { start() } else { stop() }
     }
 
     /// Redraws in step with the display's refresh, so frames are never shown twice or skipped.
     func start() {
         guard link == nil else { return }
+        lastFrame = [] // repaint every key when the preview comes back
         let l = displayLink(target: self, selector: #selector(step(_:)))
         l.add(to: .main, forMode: .common)
         link = l
