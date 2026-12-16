@@ -254,8 +254,10 @@ struct Layer: Codable, Identifiable, Equatable {
 
     /// Colours the engine draws from: the preset's stops or your own.
     var effectiveColors: [RGB] { spectrum == .custom || spectrum == .rainbow ? colors : spectrum.colors }
-    /// Layout id → cell indices this layer is limited to. Missing / empty = whole device.
+    /// Layout id → cell indices this layer is limited to. Missing / empty = whole device; `noKeys` = none of it.
     var masks: [String: [Int]] = [:]
+    /// A mask that lights nothing (no real cell has index -1), for layers that skip a device.
+    static let noKeys = [-1]
     /// Layout id → painted cells (paint layer).
     var paint: [String: [Int: RGB]] = [:]
 

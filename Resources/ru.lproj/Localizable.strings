@@ -24,6 +24,7 @@
 "Brightness" = "Яркость";
 "Brush" = "Кисть";
 "Calm Breathing" = "Спокойное дыхание";
+"Can't import this file" = "Не удаётся импортировать этот файл";
 "Cancel" = "Отмена";
 "Candy" = "Конфеты";
 "Centre: %@" = "Центр: %@";
@@ -67,6 +68,7 @@
 "Headset" = "Гарнитура";
 "Highest available" = "Максимальная";
 "Ice" = "Лёд";
+"Import Synapse Effect…" = "Импортировать эффект Synapse…";
 "Inferno" = "Инферно";
 "Jungle" = "Джунгли";
 "Keyboard" = "Клавиатура";
@@ -82,6 +84,7 @@
 "Lighten" = "Замена светлым";
 "Lighting" = "Подсветка";
 "Lights: %d selected keys" = "Подсвечивает: выбрано клавиш — %d";
+"Lights: none" = "Подсветка: нет";
 "Lights: whole device" = "Подсвечивает: всё устройство";
 "Limited to selected keys" = "Только выбранные клавиши";
 "Lines per notch" = "Строк за щелчок";
@@ -101,7 +104,9 @@
 "No mouse connected" = "Мышь не подключена";
 "none" = "нет";
 "None connected" = "Нет подключённых";
+"None of this effect's layers have an equivalent in Prism." = "Ни у одного слоя этого эффекта нет аналога в Prism.";
 "Normal" = "Обычный";
+"Nothing to import" = "Нечего импортировать";
 "Ocean" = "Океан";
 "Ocean Ripple" = "Океанская рябь";
 "Off" = "Выкл.";
@@ -117,7 +122,9 @@
 "Polling rate" = "Частота опроса";
 "Prism" = "Prism";
 "Prism corrects this mouse's wheel while it runs. Needs Accessibility access." = "Prism исправляет колёсико этой мыши, пока запущен. Требуется Универсальный доступ.";
+"Prism has no equivalent for these Synapse layers: %@." = "В Prism нет аналога для этих слоёв Synapse: %@.";
 "Prism has no network code: no analytics, no crash reporting, no update checks. Settings are one JSON file on this Mac." = "В Prism нет сетевого кода: ни аналитики, ни отчётов о сбоях, ни проверки обновлений. Настройки хранятся в одном JSON-файле на этом Mac.";
+"Prism imports Chroma Studio effects exported from Synapse 3 or Synapse 4 (.ChromaEffects files)." = "Prism импортирует эффекты Chroma Studio, экспортированные из Synapse 3 или Synapse 4 (файлы .ChromaEffects).";
 "Privacy" = "Конфиденциальность";
 "Quit" = "Выйти";
 "Quit %@" = "Завершить %@";
@@ -154,6 +161,7 @@
 "Shows the active Studio effect (%@). Rendered by Prism, nothing is written to the device's memory." = "Показывает активный эффект Studio (%@). Его рисует Prism, в память устройства ничего не записывается.";
 "Single zone" = "Одна зона";
 "Single-colour logo LED: it can only be switched on or off." = "Одноцветный светодиод логотипа: его можно только включить или выключить.";
+"Some layers were left out" = "Некоторые слои пропущены";
 "Source" = "Источник";
 "Spectrum" = "Спектр";
 "Spectrum Cycle" = "Цикл спектра";

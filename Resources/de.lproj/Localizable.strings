@@ -24,6 +24,7 @@
 "Brightness" = "Helligkeit";
 "Brush" = "Pinsel";
 "Calm Breathing" = "Ruhiges Atmen";
+"Can't import this file" = "Diese Datei kann nicht importiert werden";
 "Cancel" = "Abbrechen";
 "Candy" = "Bonbon";
 "Centre: %@" = "Mitte: %@";
@@ -67,6 +68,7 @@
 "Headset" = "Headset";
 "Highest available" = "Höchste verfügbare";
 "Ice" = "Eis";
+"Import Synapse Effect…" = "Synapse-Effekt importieren…";
 "Inferno" = "Inferno";
 "Jungle" = "Dschungel";
 "Keyboard" = "Tastatur";
@@ -82,6 +84,7 @@
 "Lighten" = "Aufhellen";
 "Lighting" = "Beleuchtung";
 "Lights: %d selected keys" = "Leuchtet: %d ausgewählte Tasten";
+"Lights: none" = "Leuchtet: nichts";
 "Lights: whole device" = "Leuchtet: ganzes Gerät";
 "Limited to selected keys" = "Auf ausgewählte Tasten beschränkt";
 "Lines per notch" = "Zeilen pro Raste";
@@ -101,7 +104,9 @@
 "No mouse connected" = "Keine Maus verbunden";
 "none" = "keiner";
 "None connected" = "Keine verbunden";
+"None of this effect's layers have an equivalent in Prism." = "Keine Ebene dieses Effekts hat eine Entsprechung in Prism.";
 "Normal" = "Normal";
+"Nothing to import" = "Nichts zu importieren";
 "Ocean" = "Ozean";
 "Ocean Ripple" = "Ozeanwellen";
 "Off" = "Aus";
@@ -117,7 +122,9 @@
 "Polling rate" = "Abfragerate";
 "Prism" = "Prism";
 "Prism corrects this mouse's wheel while it runs. Needs Accessibility access." = "Prism korrigiert das Rad dieser Maus, solange es läuft. Benötigt Zugriff auf Bedienungshilfen.";
+"Prism has no equivalent for these Synapse layers: %@." = "Prism hat keine Entsprechung für diese Synapse-Ebenen: %@.";
 "Prism has no network code: no analytics, no crash reporting, no update checks. Settings are one JSON file on this Mac." = "Prism hat keinen Netzwerkcode: keine Analysen, keine Absturzberichte, keine Update-Prüfung. Die Einstellungen sind eine JSON-Datei auf diesem Mac.";
+"Prism imports Chroma Studio effects exported from Synapse 3 or Synapse 4 (.ChromaEffects files)." = "Prism importiert Chroma-Studio-Effekte, die aus Synapse 3 oder Synapse 4 exportiert wurden (.ChromaEffects-Dateien).";
 "Privacy" = "Datenschutz";
 "Quit" = "Beenden";
 "Quit %@" = "%@ beenden";
@@ -154,6 +161,7 @@
 "Shows the active Studio effect (%@). Rendered by Prism, nothing is written to the device's memory." = "Zeigt den aktiven Studio-Effekt (%@). Von Prism berechnet, nichts wird in den Gerätespeicher geschrieben.";
 "Single zone" = "Einzelne Zone";
 "Single-colour logo LED: it can only be switched on or off." = "Einfarbige Logo-LED: Sie lässt sich nur ein- oder ausschalten.";
+"Some layers were left out" = "Einige Ebenen wurden ausgelassen";
 "Source" = "Quelle";
 "Spectrum" = "Spektrum";
 "Spectrum Cycle" = "Spektrumzyklus";

@@ -24,6 +24,7 @@
 "Brightness" = "Luminosité";
 "Brush" = "Pinceau";
 "Calm Breathing" = "Respiration calme";
+"Can't import this file" = "Impossible d'importer ce fichier";
 "Cancel" = "Annuler";
 "Candy" = "Bonbon";
 "Centre: %@" = "Centre : %@";
@@ -67,6 +68,7 @@
 "Headset" = "Casque";
 "Highest available" = "La plus élevée possible";
 "Ice" = "Glace";
+"Import Synapse Effect…" = "Importer un effet Synapse…";
 "Inferno" = "Enfer";
 "Jungle" = "Jungle";
 "Keyboard" = "Clavier";
@@ -82,6 +84,7 @@
 "Lighten" = "Éclaircir";
 "Lighting" = "Éclairage";
 "Lights: %d selected keys" = "Éclaire : %d touches sélectionnées";
+"Lights: none" = "Éclaire : rien";
 "Lights: whole device" = "Éclaire : tout le périphérique";
 "Limited to selected keys" = "Limité aux touches sélectionnées";
 "Lines per notch" = "Lignes par cran";
@@ -101,7 +104,9 @@
 "No mouse connected" = "Aucune souris connectée";
 "none" = "aucun";
 "None connected" = "Aucun connecté";
+"None of this effect's layers have an equivalent in Prism." = "Aucun calque de cet effet n'a d'équivalent dans Prism.";
 "Normal" = "Normal";
+"Nothing to import" = "Rien à importer";
 "Ocean" = "Océan";
 "Ocean Ripple" = "Ondes océaniques";
 "Off" = "Désactivé";
@@ -117,7 +122,9 @@
 "Polling rate" = "Taux d'interrogation";
 "Prism" = "Prism";
 "Prism corrects this mouse's wheel while it runs. Needs Accessibility access." = "Prism corrige la molette de cette souris tant qu'il est ouvert. Nécessite l'accès Accessibilité.";
+"Prism has no equivalent for these Synapse layers: %@." = "Prism n'a pas d'équivalent pour ces calques Synapse : %@.";
 "Prism has no network code: no analytics, no crash reporting, no update checks. Settings are one JSON file on this Mac." = "Prism n'a aucun code réseau : pas d'analyses, pas de rapports de plantage, pas de recherche de mises à jour. Les réglages tiennent dans un fichier JSON sur ce Mac.";
+"Prism imports Chroma Studio effects exported from Synapse 3 or Synapse 4 (.ChromaEffects files)." = "Prism importe les effets Chroma Studio exportés depuis Synapse 3 ou Synapse 4 (fichiers .ChromaEffects).";
 "Privacy" = "Confidentialité";
 "Quit" = "Quitter";
 "Quit %@" = "Quitter %@";
@@ -154,6 +161,7 @@
 "Shows the active Studio effect (%@). Rendered by Prism, nothing is written to the device's memory." = "Affiche l'effet Studio actif (%@). Rendu par Prism, rien n'est écrit dans la mémoire du périphérique.";
 "Single zone" = "Zone unique";
 "Single-colour logo LED: it can only be switched on or off." = "LED du logo monochrome : il ne peut qu'être allumé ou éteint.";
+"Some layers were left out" = "Certains calques ont été ignorés";
 "Source" = "Source";
 "Spectrum" = "Spectre";
 "Spectrum Cycle" = "Cycle spectral";

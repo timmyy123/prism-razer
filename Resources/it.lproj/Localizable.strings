@@ -24,6 +24,7 @@
 "Brightness" = "Luminosità";
 "Brush" = "Pennello";
 "Calm Breathing" = "Respiro calmo";
+"Can't import this file" = "Impossibile importare questo file";
 "Cancel" = "Annulla";
 "Candy" = "Caramella";
 "Centre: %@" = "Centro: %@";
@@ -67,6 +68,7 @@
 "Headset" = "Cuffie";
 "Highest available" = "La più alta disponibile";
 "Ice" = "Ghiaccio";
+"Import Synapse Effect…" = "Importa effetto Synapse…";
 "Inferno" = "Inferno";
 "Jungle" = "Giungla";
 "Keyboard" = "Tastiera";
@@ -82,6 +84,7 @@
 "Lighten" = "Schiarisci";
 "Lighting" = "Illuminazione";
 "Lights: %d selected keys" = "Illumina: %d tasti selezionati";
+"Lights: none" = "Illumina: niente";
 "Lights: whole device" = "Illumina: tutto il dispositivo";
 "Limited to selected keys" = "Limitato ai tasti selezionati";
 "Lines per notch" = "Righe per scatto";
@@ -101,7 +104,9 @@
 "No mouse connected" = "Nessun mouse collegato";
 "none" = "nessuno";
 "None connected" = "Nessuno collegato";
+"None of this effect's layers have an equivalent in Prism." = "Nessun livello di questo effetto ha un equivalente in Prism.";
 "Normal" = "Normale";
+"Nothing to import" = "Niente da importare";
 "Ocean" = "Oceano";
 "Ocean Ripple" = "Onde dell'oceano";
 "Off" = "Spento";
@@ -117,7 +122,9 @@
 "Polling rate" = "Frequenza di polling";
 "Prism" = "Prism";
 "Prism corrects this mouse's wheel while it runs. Needs Accessibility access." = "Prism corregge la rotella di questo mouse finché è aperto. Richiede l'accesso ad Accessibilità.";
+"Prism has no equivalent for these Synapse layers: %@." = "Prism non ha un equivalente per questi livelli di Synapse: %@.";
 "Prism has no network code: no analytics, no crash reporting, no update checks. Settings are one JSON file on this Mac." = "Prism non ha codice di rete: niente analisi, niente segnalazioni di arresti anomali, niente controllo aggiornamenti. Le impostazioni sono un file JSON su questo Mac.";
+"Prism imports Chroma Studio effects exported from Synapse 3 or Synapse 4 (.ChromaEffects files)." = "Prism importa gli effetti Chroma Studio esportati da Synapse 3 o Synapse 4 (file .ChromaEffects).";
 "Privacy" = "Privacy";
 "Quit" = "Esci";
 "Quit %@" = "Esci da %@";
@@ -154,6 +161,7 @@
 "Shows the active Studio effect (%@). Rendered by Prism, nothing is written to the device's memory." = "Mostra l'effetto Studio attivo (%@). Generato da Prism, nulla viene scritto nella memoria del dispositivo.";
 "Single zone" = "Zona singola";
 "Single-colour logo LED: it can only be switched on or off." = "LED del logo a colore singolo: si può solo accendere o spegnere.";
+"Some layers were left out" = "Alcuni livelli sono stati omessi";
 "Source" = "Sorgente";
 "Spectrum" = "Spettro";
 "Spectrum Cycle" = "Ciclo spettro";

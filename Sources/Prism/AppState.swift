@@ -468,6 +468,24 @@ final class AppState {
         return e.id
     }
 
+    /// Adds the Chroma Studio effects in a Synapse 3 or Synapse 4 export. Returns the first new effect's id and
+    /// the Synapse layer types Prism has no equivalent for.
+    func importSynapse(_ url: URL) throws -> (id: UUID, skipped: [String]) {
+        var seen = Set<String>()
+        let layouts = devices.map(\.layout).filter { seen.insert($0.id).inserted }
+        let imported = try SynapseImport.read(url, layouts: layouts)
+        var taken = Set(config.effects.map(\.name))
+        for var e in imported.effects {
+            let base = e.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            var name = base, n = 2
+            while taken.contains(name) { name = "\(base) \(n)"; n += 1 }
+            e.name = name
+            taken.insert(name)
+            config.effects.append(e)
+        }
+        return (imported.effects[0].id, imported.skipped)
+    }
+
     func duplicate(_ id: UUID) -> UUID? {
         guard var e = config.effects.first(where: { $0.id == id }) else { return nil }
         e.id = UUID(); e.name = String(format: String(localized: "%@ copy"), e.name)

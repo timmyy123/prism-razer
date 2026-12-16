@@ -358,6 +358,7 @@ struct EffectEditor: View {
         case .select:
             guard let li = effect.wrappedValue.layers.firstIndex(where: { $0.id == selectedLayer }) else { return }
             var set = Set(effect.wrappedValue.layers[li].masks[lay.id] ?? [])
+            set.remove(Layer.noKeys[0])
             if first { dragAdds = !set.contains(idx) }
             if dragAdds { set.insert(idx) } else { set.remove(idx) }
             effect.wrappedValue.layers[li].masks[lay.id] = set.sorted()
@@ -599,13 +600,15 @@ struct LayerInspector: View {
                     }
                     .frame(maxWidth: 260)
                     Divider()
-                    let count = layer.masks[layoutID]?.count ?? 0
+                    let mask = layer.masks[layoutID] ?? []
+                    let count = mask.filter { $0 >= 0 }.count
                     HStack {
-                        Text(count == 0 ? String(localized: "Lights: whole device")
-                                        : String(format: String(localized: "Lights: %d selected keys"), count))
+                        if mask.isEmpty { Text("Lights: whole device") }
+                        else if count == 0 { Text("Lights: none") }
+                        else { Text(String(format: String(localized: "Lights: %d selected keys"), count)) }
                         Spacer()
                         Button(tool == .select ? String(localized: "Done") : String(localized: "Choose Keys")) { tool = tool == .select ? .test : .select }.buttonStyle(.glass)
-                        if count > 0 { Button("All") { layer.masks[layoutID] = nil }.buttonStyle(.glass) }
+                        if !mask.isEmpty { Button("All") { layer.masks[layoutID] = nil }.buttonStyle(.glass) }
                     }
                 }
                 .padding(.trailing, 6)

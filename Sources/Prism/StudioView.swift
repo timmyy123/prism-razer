@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
 enum Route: Hashable {
     case effect(UUID), device(UInt32)
@@ -9,6 +10,8 @@ enum Route: Hashable {
 struct MainView: View {
     @Environment(AppState.self) private var state
     @State private var route: Route?
+    @State private var importing = false
+    @State private var importAlert: (title: String, message: String)?
 
     var body: some View {
         NavigationSplitView {
@@ -38,10 +41,26 @@ struct MainView: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 230)
+            // Drop a Synapse export on the sidebar to import it.
+            .dropDestination(for: URL.self) { urls, _ in
+                for u in urls { importSynapse(u) }
+                return !urls.isEmpty
+            }
+            .fileImporter(isPresented: $importing, allowedContentTypes: SynapseImportTypes.all, allowsMultipleSelection: true) { result in
+                if case .success(let urls) = result { for u in urls { importSynapse(u) } }
+            }
+            .alert(importAlert?.title ?? "", isPresented: Binding(get: { importAlert != nil }, set: { if !$0 { importAlert = nil } })) {
+            } message: {
+                Text(importAlert?.message ?? "")
+            }
             .toolbar {
                 ToolbarItem {
                     Button { route = .effect(state.newEffect()) } label: { Label("New Effect", systemImage: "plus") }
                         .help("New Effect")
+                }
+                ToolbarItem {
+                    Button { importing = true } label: { Label("Import Synapse Effect…", systemImage: "square.and.arrow.down") }
+                        .help("Import Synapse Effect…")
                 }
                 // Separate glass for each button, not one shared pill.
                 ToolbarSpacer(.fixed)
@@ -69,6 +88,26 @@ struct MainView: View {
         }
     }
 
+    private func importSynapse(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let r = try state.importSynapse(url)
+            route = .effect(r.id)
+            if !r.skipped.isEmpty {
+                importAlert = (String(localized: "Some layers were left out"),
+                               String(format: String(localized: "Prism has no equivalent for these Synapse layers: %@."),
+                                      r.skipped.formatted(.list(type: .and))))
+            }
+        } catch SynapseImport.Failure.nothingToShow {
+            importAlert = (String(localized: "Nothing to import"),
+                           String(localized: "None of this effect's layers have an equivalent in Prism."))
+        } catch {
+            importAlert = (String(localized: "Can't import this file"),
+                           String(localized: "Prism imports Chroma Studio effects exported from Synapse 3 or Synapse 4 (.ChromaEffects files)."))
+        }
+    }
+
     @ViewBuilder private var detail: some View {
             switch route {
             case .effect(let id): EffectEditor(effectID: id).id(id)
@@ -78,6 +117,11 @@ struct MainView: View {
             case nil: Text("Pick a device or an effect").foregroundStyle(.secondary)
             }
     }
+}
+
+/// Files the Studio's import accepts: Synapse's .ChromaEffects, and the XML or JSON inside one.
+enum SynapseImportTypes {
+    static let all: [UTType] = [UTType(filenameExtension: "ChromaEffects", conformingTo: .data), .json, .xml].compactMap { $0 }
 }
 
 /// Glass card used across the studio pages.
