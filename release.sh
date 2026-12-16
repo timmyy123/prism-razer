@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 if [ -z "$SIGN_ID" ]; then echo "No 'Developer ID Application' identity in the keychain."; exit 1; fi
 echo "Signing with: $SIGN_ID"
 
-SIGN_ID="$SIGN_ID" ./build.sh
+UNIVERSAL=1 SIGN_ID="$SIGN_ID" ./build.sh
 
 APP=build/Prism.app
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds Prism.app (release, Apple silicon + Intel) into ./build.
+# Builds Prism.app (release) into ./build: this Mac's chip only, or Apple silicon + Intel with UNIVERSAL=1.
 # Signs with your Developer ID if the keychain has one (hardened runtime + timestamp), else ad hoc.
 # `./build.sh install` also installs to /Applications. For a distributable, notarized DMG use ./release.sh.
 set -euo pipefail
@@ -8,8 +8,11 @@ cd "$(dirname "$0")"
 # Accessibility / Input Monitoring grants. Falls back to ad hoc when there is none.
 : ${SIGN_ID:=$(security find-identity -v -p codesigning | grep -m1 -o '"Developer ID Application: [^"]*"' | tr -d '"' || true)}
 : ${SIGN_ID:=-}
-swift build -c release --arch arm64 --arch x86_64
-BIN=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Prism
+# Local builds compile for this Mac's chip only; release.sh sets UNIVERSAL=1 for Apple silicon + Intel.
+if [ "${UNIVERSAL:-}" = 1 ]; then ARCHS=(--arch arm64 --arch x86_64); else ARCHS=(--arch "$(uname -m)"); fi
+# Low priority on half the cores, so the Mac stays responsive while it compiles.
+nice -n 15 swift build -c release -j $(( $(sysctl -n hw.ncpu) / 2 )) "${ARCHS[@]}"
+BIN=$(swift build -c release "${ARCHS[@]}" --show-bin-path)/Prism
 APP=build/Prism.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
