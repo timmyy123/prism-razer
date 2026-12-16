@@ -4,12 +4,22 @@ import AppKit
 import ServiceManagement
 import RazerC
 
+enum PollRate {
+    /// Answers the 2000-8000 Hz command: left at its own (higher) rate.
+    static let extended = -1
+    /// Doesn't let Prism read or set it.
+    static let fixed = 0
+}
+
 /// Live info about a connected device, for the UI.
 struct DeviceStatus: Equatable {
     var battery: Int = -1
     var charging = false
     var dpi: Int?
+    /// Polling rate after Prism raised it: Hz, `PollRate.extended` above 1000 Hz, `PollRate.fixed` if the device won't say.
     var pollRate: Int?
+    /// The device didn't answer the polling-rate read yet (wireless and asleep); asked again until it does.
+    var pollNoAnswer = false
     /// Wheel mapping stored in the mouse (PRISM_WHEEL_*), nil until read.
     var wheelFW: Int32?
     var wheelBusy = false
@@ -41,11 +51,14 @@ final class AppState {
     @ObservationIgnored private let scroll = ScrollReverser()
     @ObservationIgnored private let mouseWatcher = MouseWatcher()
     @ObservationIgnored private var saveWork: DispatchWorkItem?
-    @ObservationIgnored private var permissionTimer: Timer?
-    @ObservationIgnored private var batteryTimer: Timer?
-    @ObservationIgnored private var wheelRetryTimer: Timer?
-    @ObservationIgnored private var wheelRetries = 0
-    @ObservationIgnored private var conflictTimer: Timer?
+    /// Observers that re-check a missing permission when it can have changed. Only alive while one is missing.
+    @ObservationIgnored private var permissionObservers: [(NotificationCenter, NSObjectProtocol)] = []
+    /// One-shot mouse input monitor, armed only while a sleeping mouse still owes an answer.
+    @ObservationIgnored private var wakeMonitors: [Any] = []
+    @ObservationIgnored private var wakeArmPending = false
+    @ObservationIgnored private var lastWakeAsk = Date.distantPast
+    /// Re-checks the conflict when an app quits. Only alive while another app holds a device.
+    @ObservationIgnored private var conflictObserver: NSObjectProtocol?
     @ObservationIgnored private var applied: [UInt32: DeviceSettings] = [:]
 
     private init() {
@@ -70,9 +83,6 @@ final class AppState {
             MainActor.assumeIsolated {
                 AppState.shared.resendAll()
             }
-        }
-        batteryTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { _ in
-            MainActor.assumeIsolated { AppState.shared.refreshBattery() }
         }
     }
 
@@ -147,6 +157,7 @@ final class AppState {
         for d in added {
             applyDeviceSettings(d, force: true)
             readStatus(d)
+            raisePollRate(d)
         }
         pushEngine()
         mice = mice.filter { m in !all.contains { $0.location == m.location && $0.kind != .mouse } }
@@ -166,13 +177,15 @@ final class AppState {
         let had = conflict != nil
         conflict = found.map { (pid: $0.0, name: $0.1.isEmpty ? "Another app" : $0.1) }
         if conflict != nil {
-            if conflictTimer == nil {
-                conflictTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
+            // The other app letting go means it quit: check again then, not on a timer.
+            if conflictObserver == nil {
+                conflictObserver = NSWorkspace.shared.notificationCenter.addObserver(
+                    forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { _ in
                     MainActor.assumeIsolated { AppState.shared.checkConflict() }
                 }
             }
         } else {
-            conflictTimer?.invalidate(); conflictTimer = nil
+            if let o = conflictObserver { NSWorkspace.shared.notificationCenter.removeObserver(o); conflictObserver = nil }
             if had {
                 // The other app let go: take the lighting back.
                 resendAll()
@@ -182,8 +195,7 @@ final class AppState {
 
     func quitConflictingApp() {
         guard let c = conflict, let app = NSRunningApplication(processIdentifier: c.pid) else { return }
-        app.terminate()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { AppState.shared.checkConflict() }
+        app.terminate() // its quitting triggers checkConflict()
     }
 
     private func applyDeviceSettings(_ d: RazerDevice, force: Bool) {
@@ -199,9 +211,8 @@ final class AppState {
             d.apply(hardware: config.lightingOn ? s.hardware : HardwareEffect(mode: .off))
         }
         if s.useStudio && prev?.useStudio == false { engine.invalidate() }
-        if d.hasDPI {
-            if let dpi = s.dpi, prev?.dpi != dpi { d.run { h, _ in prism_set_dpi(h, Int32(dpi)) }; status[d.location, default: .init()].dpi = dpi }
-            if let p = s.pollRate, prev?.pollRate != p { d.run { h, _ in prism_set_poll(h, Int32(p)) }; status[d.location, default: .init()].pollRate = p }
+        if d.hasDPI, let dpi = s.dpi, prev?.dpi != dpi {
+            d.run { h, _ in prism_set_dpi(h, Int32(dpi)) }; status[d.location, default: .init()].dpi = dpi
         }
     }
 
@@ -252,7 +263,7 @@ final class AppState {
         status[d.location, default: .init()].wheelFW = fw
         let key = String(format: "1532:%04X", d.pid)
         if fw >= Int32(PRISM_WHEEL_FACTORY), !config.wheelFirmwareMice.contains(key) { config.wheelFirmwareMice.insert(key) }
-        if fw == Int32(PRISM_WHEEL_NO_ANSWER) { scheduleWheelRetry() }
+        if fw == Int32(PRISM_WHEEL_NO_ANSWER) { askAgainOnInput() }
     }
 
     private func probeWheel(_ d: RazerDevice) {
@@ -267,20 +278,46 @@ final class AppState {
         }
     }
 
-    /// Asks mice that didn't answer again: every 10 s for two minutes, then every minute, until they do.
-    private func scheduleWheelRetry() {
-        guard wheelRetryTimer == nil else { return }
-        let interval: TimeInterval = wheelRetries < 12 ? 10 : 60
-        wheelRetryTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { _ in
+    /// A wireless mouse that was asleep answers once it's used again, so it is asked again on the next mouse
+    /// input instead of on a timer. The monitor exists only while something is waiting, fires once, and is
+    /// re-armed (at most every 5 s) only if the device still didn't answer. Nothing runs while idle.
+    private func askAgainOnInput() {
+        guard wakeMonitors.isEmpty, !wakeArmPending else { return }
+        let wait = 5 - Date().timeIntervalSince(lastWakeAsk)
+        if wait > 0 {
+            wakeArmPending = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
+                MainActor.assumeIsolated {
+                    let s = AppState.shared
+                    s.wakeArmPending = false
+                    if s.stillWaiting { s.askAgainOnInput() }
+                }
+            }
+            return
+        }
+        let mask: NSEvent.EventTypeMask = [.mouseMoved, .scrollWheel, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+        let fire = { MainActor.assumeIsolated { AppState.shared.inputAfterSleep() } }
+        if let g = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { _ in fire() }) { wakeMonitors.append(g) }
+        if let l = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { e in fire(); return e }) { wakeMonitors.append(l) }
+    }
+
+    private func inputAfterSleep() {
+        guard !wakeMonitors.isEmpty else { return }
+        wakeMonitors.forEach(NSEvent.removeMonitor)
+        wakeMonitors = []
+        lastWakeAsk = Date()
+        // Give the mouse a moment to finish waking before asking.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             MainActor.assumeIsolated {
                 let s = AppState.shared
-                s.wheelRetryTimer = nil
-                let waiting = s.devices.filter { s.status[$0.location]?.wheelFW == Int32(PRISM_WHEEL_NO_ANSWER) }
-                if waiting.isEmpty { s.wheelRetries = 0; return }
-                s.wheelRetries += 1
-                waiting.forEach(s.probeWheel)
+                s.devices.filter { s.status[$0.location]?.wheelFW == Int32(PRISM_WHEEL_NO_ANSWER) }.forEach(s.probeWheel)
+                s.devices.filter { s.status[$0.location]?.pollNoAnswer == true }.forEach(s.raisePollRate)
             }
         }
+    }
+
+    private var stillWaiting: Bool {
+        devices.contains { status[$0.location]?.wheelFW == Int32(PRISM_WHEEL_NO_ANSWER) || status[$0.location]?.pollNoAnswer == true }
     }
 
     /// Mouse location → correct in software. Never for a mouse that reverses itself; a mouse set to firmware
@@ -331,16 +368,42 @@ final class AppState {
         }
         if d.kind == .mouse { probeWheel(d) }
         if d.hasDPI {
-            d.read({ h, _ in (prism_get_dpi(h), prism_get_poll(h)) }) { [weak self] v in
-                guard let self else { return }
-                if self.settings(for: d).dpi == nil, v.0 > 0 { self.status[d.location, default: .init()].dpi = Int(v.0) }
-                if self.settings(for: d).pollRate == nil, v.1 > 0 { self.status[d.location, default: .init()].pollRate = Int(v.1) }
+            d.read({ h, _ in prism_get_dpi(h) }) { [weak self] dpi in
+                guard let self, self.settings(for: d).dpi == nil, dpi > 0 else { return }
+                self.status[d.location, default: .init()].dpi = Int(dpi)
             }
         }
     }
 
-    private func refreshBattery() {
-        for d in devices where d.hasBattery && (status[d.location]?.battery ?? -1) >= 0 { readStatus(d) }
+    /// Polling rate is not a setting: every mouse and keyboard runs at 1000 Hz, the most the Razer protocol sets.
+    /// Only ever raised: a device reading below 1000 Hz is set to 1000 Hz; an extended (2000-8000 Hz) device is
+    /// left as it is. A device that is asleep is asked again until it answers; only one that refuses is "fixed".
+    private func raisePollRate(_ d: RazerDevice) {
+        guard d.kind == .mouse || d.kind == .keyboard else { return }
+        d.read({ h, _ -> (Int32, Int32) in
+            var hz: Int32 = 0
+            let r = prism_poll_raise(h, &hz)
+            return (r, hz)
+        }) { [weak self] v in
+            guard let self else { return }
+            switch v.0 {
+            case 1: self.status[d.location, default: .init()].pollRate = v.1 == -1 ? PollRate.extended : Int(v.1)
+                    self.status[d.location]?.pollNoAnswer = false
+            case 0: self.status[d.location, default: .init()].pollRate = PollRate.fixed
+                    self.status[d.location]?.pollNoAnswer = false
+            default: self.status[d.location, default: .init()].pollNoAnswer = true
+                     self.askAgainOnInput()
+            }
+        }
+    }
+
+    /// Battery is read when its page is shown (and on connect), never in the background.
+    func refreshBattery(_ location: UInt32) {
+        guard let d = devices.first(where: { $0.location == location }), d.hasBattery else { return }
+        d.read({ h, k in (prism_battery(h, k), prism_charging(h, k)) }) { [weak self] v in
+            self?.status[d.location, default: .init()].battery = Int(v.0)
+            self?.status[d.location, default: .init()].charging = v.1 == 1
+        }
     }
 
     // MARK: Event taps (only alive while something needs them)
@@ -360,15 +423,23 @@ final class AppState {
         // Ask once; after that the user can use the button in the menu.
         if needsInputPermission && !promptedKeys { promptedKeys = true; CGRequestListenEventAccess() }
         if needsScrollPermission && !promptedScroll { promptedScroll = true; ScrollReverser.requestPermission() }
-        // Poll for a permission grant only while one is missing.
+        // While a permission is missing, check again only when it can have changed: macOS announces Accessibility
+        // changes, and coming back to Prism (from System Settings) covers Input Monitoring. No polling.
         if needsInputPermission || needsScrollPermission {
-            if permissionTimer == nil {
-                permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
-                    MainActor.assumeIsolated { AppState.shared.updateTaps() }
+            if permissionObservers.isEmpty {
+                let recheck: @Sendable (Notification) -> Void = { _ in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated { AppState.shared.updateTaps() } }
                 }
+                let dist = DistributedNotificationCenter.default()
+                permissionObservers = [
+                    (dist, dist.addObserver(forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main, using: recheck)),
+                    (NotificationCenter.default, NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main, using: recheck)),
+                    (NotificationCenter.default, NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main, using: recheck)),
+                ]
             }
-        } else {
-            permissionTimer?.invalidate(); permissionTimer = nil
+        } else if !permissionObservers.isEmpty {
+            permissionObservers.forEach { $0.0.removeObserver($0.1) }
+            permissionObservers = []
         }
     }
 
@@ -383,9 +454,17 @@ final class AppState {
 
     // MARK: Effects
 
+    /// A just-created effect whose name field should open selected, ready to type over.
+    var renameEffect: UUID?
+
     func newEffect() -> UUID {
-        let e = Effect(name: String(localized: "New Effect"), layers: [.make(.solid)])
+        let base = String(localized: "New Effect")
+        let taken = Set(config.effects.map(\.name))
+        var name = base, n = 2
+        while taken.contains(name) { name = "\(base) \(n)"; n += 1 }
+        let e = Effect(name: name, layers: [.make(.solid)])
         config.effects.append(e)
+        renameEffect = e.id
         return e.id
     }
 

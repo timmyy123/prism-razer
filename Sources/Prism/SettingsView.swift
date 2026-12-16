@@ -9,7 +9,7 @@ struct SettingsView: View {
             ScrollSettingsPane().tabItem { Text("Scrolling") }
             AboutSettings().tabItem { Text("About") }
         }
-        .frame(width: 520)
+        .frame(width: 640)
         .frame(minHeight: 420)
     }
 }

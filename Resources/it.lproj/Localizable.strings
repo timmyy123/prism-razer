@@ -4,11 +4,8 @@
 "%@ is controlling your Razer devices and overrides Prism's lighting." = "%@ sta controllando i tuoi dispositivi Razer e sovrascrive l'illuminazione di Prism.";
 "%d%% charging" = "%d%% in carica";
 "0 overhead: stored in the mouse's firmware. Works without Prism and on any computer you plug it into. Pick another option to restore the factory setting." = "0 overhead: salvato nel firmware del mouse. Funziona senza Prism e su qualsiasi computer a cui lo colleghi. Scegli un'altra opzione per ripristinare l'impostazione di fabbrica.";
-"1000 Hz" = "1000 Hz";
-"125 Hz" = "125 Hz";
 "15 fps (lowest CPU)" = "15 fps (CPU minima)";
 "30 fps" = "30 fps";
-"500 Hz" = "500 Hz";
 "60 fps" = "60 fps";
 "About" = "Informazioni";
 "Accessory" = "Accessorio";
@@ -36,12 +33,17 @@
 "Click anywhere on the canvas to put the wheel's centre there" = "Fai clic in qualsiasi punto della tela per metterci il centro della ruota";
 "Click keys to trigger reactive and ripple layers" = "Fai clic sui tasti per attivare i livelli reattivi e a increspatura";
 "Clockwise" = "Orario";
+"Colour" = "Colore";
+"Colour 1" = "Colore 1";
+"Colour 2" = "Colore 2";
 "Colours" = "Colori";
 "Counter-clockwise" = "Antiorario";
 "Credits" = "Riconoscimenti";
 "Custom" = "Personalizzato";
 "Custom Paint" = "Pittura personalizzata";
 "Delete" = "Elimina";
+"Deliberately not a setting. This model doesn't let Prism change its polling rate, so it runs at its own rate." = "Volutamente non regolabile. Questo modello non permette a Prism di cambiare la frequenza di polling, quindi usa la propria.";
+"Deliberately not a setting: Prism always runs the device at the highest polling rate it supports." = "Volutamente non regolabile: Prism usa sempre la frequenza di polling più alta supportata dal dispositivo.";
 "Density" = "Densità";
 "Device disconnected" = "Dispositivo scollegato";
 "Devices" = "Dispositivi";
@@ -63,6 +65,7 @@
 "General" = "Generali";
 "Gradient" = "Sfumatura";
 "Headset" = "Cuffie";
+"Highest available" = "La più alta disponibile";
 "Ice" = "Ghiaccio";
 "Inferno" = "Inferno";
 "Jungle" = "Giungla";
@@ -126,6 +129,7 @@
 "Relaunch Now" = "Riavvia ora";
 "Relaunch Prism to apply the language." = "Riavvia Prism per applicare la lingua.";
 "Remove" = "Rimuovi";
+"Rename" = "Rinomina";
 "Reset" = "Ripristina";
 "Reset layout" = "Ripristina disposizione";
 "Right" = "Destra";
@@ -141,6 +145,7 @@
 "Select a layer to edit it." = "Seleziona un livello per modificarlo.";
 "Select keys" = "Seleziona tasti";
 "Sensitivity" = "Sensibilità";
+"Set by the device" = "Impostata dal dispositivo";
 "Settings" = "Impostazioni";
 "Settings…" = "Impostazioni…";
 "Show layer" = "Mostra livello";

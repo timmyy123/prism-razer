@@ -382,6 +382,23 @@ static int obm(Dev d, uint8_t cls, uint8_t id, uint8_t size, const uint8_t *args
     return refused ? 0 : -1;
 }
 
+int32_t prism_poll_raise(void *p, int32_t *hz) {
+    Dev d = p;
+    struct razer_report o;
+    int r = obm(d, 0x00, 0x85, 0x01, NULL, 0, &o);
+    if (r != 1) return r;
+    int cur = o.arguments[0] == 0x01 ? 1000 : o.arguments[0] == 0x02 ? 500 : o.arguments[0] == 0x08 ? 125 : 0;
+    if (cur == 1000) { *hz = 1000; return 1; }
+    // Below 1000 Hz (or a code this protocol doesn't name): an 8000 Hz-class device reports through the
+    // extended command; leave those alone rather than risk lowering them.
+    if (obm(d, 0x00, 0xC0, 0x02, NULL, 0, &o) == 1) { *hz = -1; return 1; }
+    const uint8_t a = 0x01;
+    r = obm(d, 0x00, 0x05, 0x01, &a, 1, &o);
+    if (r != 1) { *hz = cur; return cur ? 1 : r; }
+    *hz = 1000;
+    return 1;
+}
+
 static uint8_t active_profile(Dev d) {
     struct razer_report o;
     if (obm(d, 0x05, 0x84, 0x01, NULL, 0, &o) == 1 && o.arguments[0] != 0) return o.arguments[0];

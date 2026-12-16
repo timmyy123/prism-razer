@@ -339,7 +339,6 @@ struct DeviceSettings: Codable, Equatable {
         brightness = try c.decodeIfPresent(Int.self, forKey: .brightness) ?? d.brightness
         dpi = try c.decodeIfPresent(Int.self, forKey: .dpi)
         dpiStages = try c.decodeIfPresent([Int].self, forKey: .dpiStages) ?? d.dpiStages
-        pollRate = try c.decodeIfPresent(Int.self, forKey: .pollRate)
         wheel = try c.decodeIfPresent(WheelMode.self, forKey: .wheel)
         logoOn = try c.decodeIfPresent(Bool.self, forKey: .logoOn) ?? d.logoOn
     }
@@ -348,7 +347,6 @@ struct DeviceSettings: Codable, Equatable {
     var brightness = 100
     var dpi: Int?
     var dpiStages: [Int] = [800, 1600, 3200]
-    var pollRate: Int?
     /// Old per-device wheel choice; migrated into AppConfig.mouseWheels on load.
     var wheel: WheelMode?
     /// Single-colour logo LED on or off (mice without RGB, e.g. DeathAdder 1800).

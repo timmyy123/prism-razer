@@ -4,11 +4,8 @@
 "%@ is controlling your Razer devices and overrides Prism's lighting." = "%@ управляет вашими устройствами Razer и перезаписывает подсветку Prism.";
 "%d%% charging" = "%d%% заряжается";
 "0 overhead: stored in the mouse's firmware. Works without Prism and on any computer you plug it into. Pick another option to restore the factory setting." = "0 накладных расходов: сохранено в прошивке мыши. Работает без Prism и на любом компьютере, к которому её подключить. Выберите другой вариант, чтобы вернуть заводскую настройку.";
-"1000 Hz" = "1000 Hz";
-"125 Hz" = "125 Hz";
 "15 fps (lowest CPU)" = "15 кадр/с (минимум CPU)";
 "30 fps" = "30 кадр/с";
-"500 Hz" = "500 Hz";
 "60 fps" = "60 кадр/с";
 "About" = "О программе";
 "Accessory" = "Аксессуар";
@@ -36,12 +33,17 @@
 "Click anywhere on the canvas to put the wheel's centre there" = "Нажмите в любом месте холста, чтобы поставить туда центр колеса";
 "Click keys to trigger reactive and ripple layers" = "Нажимайте клавиши, чтобы запустить реактивные слои и волны";
 "Clockwise" = "По часовой";
+"Colour" = "Цвет";
+"Colour 1" = "Цвет 1";
+"Colour 2" = "Цвет 2";
 "Colours" = "Цвета";
 "Counter-clockwise" = "Против часовой";
 "Credits" = "Благодарности";
 "Custom" = "Свои";
 "Custom Paint" = "Своя раскраска";
 "Delete" = "Удалить";
+"Deliberately not a setting. This model doesn't let Prism change its polling rate, so it runs at its own rate." = "Намеренно не настраивается. Эта модель не позволяет Prism менять частоту опроса, поэтому работает на своей.";
+"Deliberately not a setting: Prism always runs the device at the highest polling rate it supports." = "Намеренно не настраивается: Prism всегда использует максимальную частоту опроса, которую поддерживает устройство.";
 "Density" = "Плотность";
 "Device disconnected" = "Устройство отключено";
 "Devices" = "Устройства";
@@ -63,6 +65,7 @@
 "General" = "Основные";
 "Gradient" = "Градиент";
 "Headset" = "Гарнитура";
+"Highest available" = "Максимальная";
 "Ice" = "Лёд";
 "Inferno" = "Инферно";
 "Jungle" = "Джунгли";
@@ -126,6 +129,7 @@
 "Relaunch Now" = "Перезапустить";
 "Relaunch Prism to apply the language." = "Перезапустите Prism, чтобы применить язык.";
 "Remove" = "Убрать";
+"Rename" = "Переименовать";
 "Reset" = "Сбросить";
 "Reset layout" = "Сбросить расположение";
 "Right" = "Справа";
@@ -141,6 +145,7 @@
 "Select a layer to edit it." = "Выберите слой, чтобы изменить его.";
 "Select keys" = "Выбор клавиш";
 "Sensitivity" = "Чувствительность";
+"Set by the device" = "Задаётся устройством";
 "Settings" = "Настройки";
 "Settings…" = "Настройки…";
 "Show layer" = "Показать слой";

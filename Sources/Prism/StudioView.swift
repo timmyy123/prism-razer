@@ -81,6 +81,19 @@ struct MainView: View {
 }
 
 /// Glass card used across the studio pages.
+/// A row with its title in a fixed-width first column, so the controls of every row in a card start at the same place.
+struct FieldRow<Control: View>: View {
+    let title: Text
+    @ViewBuilder var control: Control
+    init(_ title: LocalizedStringKey, @ViewBuilder control: () -> Control) { self.title = Text(title); self.control = control() }
+    var body: some View {
+        HStack {
+            title.lineLimit(1).minimumScaleFactor(0.75).frame(width: 140, alignment: .leading)
+            control.labelsHidden().frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 struct Card<Content: View>: View {
     let title: Text?
     @ViewBuilder var content: Content

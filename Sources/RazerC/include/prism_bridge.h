@@ -72,6 +72,10 @@ int32_t prism_get_dpi(void *dev);
 void prism_set_dpi(void *dev, int32_t dpi);
 int32_t prism_get_poll(void *dev);
 void prism_set_poll(void *dev, int32_t hz);
+// Raises a mouse or keyboard to 1000 Hz if it reads lower; never lowers. Result in *hz:
+// 1000/500/125, or -1 for an extended (2000-8000 Hz) device left as it is.
+// Returns 1 when done, 0 when the device refuses polling-rate commands, -1 when it didn't answer (asleep, busy).
+int32_t prism_poll_raise(void *dev, int32_t *hz);
 
 // Scroll wheel direction stored in the mouse (onboard button mapping, Razer protocol class 0x02).
 // Swapping what "wheel up" (button 9) and "wheel down" (button 10) send reverses the wheel inside

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Prints every localizable key in Sources/Prism (one per line, sorted).
 
-Covers SwiftUI views that take a LocalizedStringKey literal, Prism's own Card / SwitchRow / slider helpers,
+Covers SwiftUI views that take a LocalizedStringKey literal, Prism's own Card / SwitchRow / FieldRow / slider / color helpers,
 and String(localized:). Literals containing interpolation (numbers) are skipped.
 """
 import re, glob, sys, os
 root = os.path.join(os.path.dirname(__file__), "..", "Sources", "Prism")
-calls = r'(?:\b(?:Text|Button|Picker|Toggle|ColorPicker|TextField|Card|SwitchRow|slider|Section)|\.help|\.navigationTitle)'
+calls = r'(?:\b(?:Text|Button|Picker|Toggle|ColorPicker|TextField|Card|SwitchRow|FieldRow|slider|color|Section)|\.help|\.navigationTitle)'
 lit = r'"((?:[^"\\]|\\.)*)"'
 pat = re.compile(r'(?:' + calls + r'\(\s*|String\(localized:\s*)' + lit)
 keys = set()

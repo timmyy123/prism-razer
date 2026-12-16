@@ -28,6 +28,7 @@ struct EffectEditor: View {
     let effectID: UUID
     @Environment(AppState.self) private var state
     @State private var selectedLayer: UUID?
+    @FocusState private var nameFocused: Bool
     /// Device tile last clicked: key selection and painting in the inspector refer to its layout.
     @State private var focusLayoutID: String?
     @State private var tool = EditTool.test
@@ -92,7 +93,14 @@ struct EffectEditor: View {
             VStack(spacing: 14) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
-                        TextField("Name", text: effect.name).textFieldStyle(.plain).font(.title2.weight(.semibold))
+                        // Looks like an input so it reads as renamable; a new effect opens with it selected.
+                        TextField("Name", text: effect.name)
+                            .textFieldStyle(.plain).font(.title2.weight(.semibold))
+                            .padding(.horizontal, 8).padding(.vertical, 4)
+                            .background(.quaternary.opacity(nameFocused ? 1 : 0.5), in: .rect(cornerRadius: 8))
+                            .focused($nameFocused)
+                            .frame(maxWidth: 360, alignment: .leading)
+                            .help("Rename")
                         if isActive {
                             Text(verbatim: shownOn.isEmpty ? String(localized: "No device uses Studio effects. Switch one on below.")
                                                           : String(format: String(localized: "Shown on: %@"), shownOn.joined(separator: ", ")))
@@ -184,7 +192,12 @@ struct EffectEditor: View {
             state.engine.setPreview([])
             state.engine.previewEffect(nil)
         }
+        // The name field is the title; the toolbar would only repeat it.
         .navigationTitle(effect.wrappedValue.name)
+        .toolbar(removing: .title)
+        .task(id: effectID) {
+            if state.renameEffect == effectID { state.renameEffect = nil; nameFocused = true }
+        }
     }
 
     /// One device, full width: big enough to pick and paint single keys.

@@ -26,12 +26,14 @@ struct DeviceView: View {
 
                     if device.hasColorLighting {
                         Card("Lighting") {
-                            Picker("Source", selection: s.useStudio) {
-                                Text("Studio effect").tag(true)
-                                Text("On-device effect").tag(false)
+                            FieldRow("Source") {
+                                Picker("Source", selection: s.useStudio) {
+                                    Text("Studio effect").tag(true)
+                                    Text("On-device effect").tag(false)
+                                }
+                                .pickerStyle(.segmented)
+                                .fixedSize()
                             }
-                            .pickerStyle(.segmented)
-                            .frame(maxWidth: 360)
                             if s.wrappedValue.useStudio {
                                 Text(verbatim: String(format: String(localized: "Shows the active Studio effect (%@). Rendered by Prism, nothing is written to the device's memory."),
                                                   state.config.active?.name ?? String(localized: "none")))
@@ -87,11 +89,26 @@ struct DeviceView: View {
                                 .buttonStyle(.glass)
                                 .help("Save current DPI as a stage")
                             }
-                            Picker("Polling rate", selection: Binding(get: { s.wrappedValue.pollRate ?? st?.pollRate ?? 1000 },
-                                                                     set: { s.wrappedValue.pollRate = $0 })) {
-                                Text("125 Hz").tag(125); Text("500 Hz").tag(500); Text("1000 Hz").tag(1000)
+                        }
+                    }
+
+                    if device.kind == .mouse || device.kind == .keyboard, let hz = st?.pollRate {
+                        Card("Polling rate") {
+                            FieldRow("Polling rate") {
+                                switch hz {
+                                case PollRate.extended: Text("Highest available")
+                                case PollRate.fixed: Text("Set by the device")
+                                default: Text(verbatim: "\(hz) Hz").monospacedDigit()
+                                }
                             }
-                            .frame(maxWidth: 260)
+                            Group {
+                                if hz == PollRate.fixed {
+                                    Text("Deliberately not a setting. This model doesn't let Prism change its polling rate, so it runs at its own rate.")
+                                } else {
+                                    Text("Deliberately not a setting: Prism always runs the device at the highest polling rate it supports.")
+                                }
+                            }
+                            .font(.callout).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -99,7 +116,9 @@ struct DeviceView: View {
             }
         }
         .navigationTitle(device.spec.name)
+        .toolbar(removing: .title)
         .onAppear { dpiDraft = Double(s.wrappedValue.dpi ?? st?.dpi ?? 800) }
+        .task(id: device.location) { state.refreshBattery(device.location) }
         .onChange(of: st?.dpi) { _, v in if let v, s.wrappedValue.dpi == nil { dpiDraft = Double(v) } }
     }
 }
@@ -131,22 +150,28 @@ struct HardwareEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Effect", selection: $hw.mode) { ForEach(modes) { Text($0.title).tag($0) } }
-                .frame(maxWidth: 260)
+            FieldRow("Effect") {
+                Picker("Effect", selection: $hw.mode) { ForEach(modes) { Text($0.title).tag($0) } }
+                    .fixedSize()
+            }
             switch hw.mode {
             case .staticColor:
                 color("Colour", $hw.color1)
             case .breathing, .starlight:
-                Picker("Colours", selection: $hw.colorCount) { Text("Random").tag(0); Text("One").tag(1); Text("Two").tag(2) }
-                    .pickerStyle(.segmented).frame(maxWidth: 260)
+                FieldRow("Colours") {
+                    Picker("Colours", selection: $hw.colorCount) { Text("Random").tag(0); Text("One").tag(1); Text("Two").tag(2) }
+                        .pickerStyle(.segmented).fixedSize()
+                }
                 if hw.colorCount >= 1 { color("Colour 1", $hw.color1) }
                 if hw.colorCount >= 2 { color("Colour 2", $hw.color2) }
                 if hw.mode == .starlight { speed(3) }
             case .reactive:
                 color("Colour", $hw.color1); speed(4)
             case .wave:
-                Picker("Direction", selection: $hw.direction) { Text("Left").tag(1); Text("Right").tag(2) }
-                    .pickerStyle(.segmented).frame(maxWidth: 260)
+                FieldRow("Direction") {
+                    Picker("Direction", selection: $hw.direction) { Text("Left").tag(1); Text("Right").tag(2) }
+                        .pickerStyle(.segmented).fixedSize()
+                }
                 speed(4)
             case .off, .spectrum:
                 EmptyView()
@@ -154,15 +179,19 @@ struct HardwareEditor: View {
         }
     }
 
-    private func color(_ t: String, _ c: Binding<RGB>) -> some View {
-        ColorPicker(t, selection: Binding(get: { c.wrappedValue.color }, set: { c.wrappedValue = RGB($0) }))
+    private func color(_ t: LocalizedStringKey, _ c: Binding<RGB>) -> some View {
+        FieldRow(t) {
+            ColorPicker(t, selection: Binding(get: { c.wrappedValue.color }, set: { c.wrappedValue = RGB($0) }))
+        }
     }
 
     private func speed(_ max: Int) -> some View {
-        Picker("Speed", selection: $hw.speed) {
-            ForEach(1...max, id: \.self) { Text($0 == 1 ? "Fast" : ($0 == max ? "Slow" : "\($0)")).tag($0) }
+        FieldRow("Speed") {
+            Picker("Speed", selection: $hw.speed) {
+                ForEach(1...max, id: \.self) { Text($0 == 1 ? "Fast" : ($0 == max ? "Slow" : "\($0)")).tag($0) }
+            }
+            .pickerStyle(.segmented).fixedSize()
         }
-        .pickerStyle(.segmented).frame(maxWidth: 300)
     }
 }
 
@@ -180,7 +209,7 @@ struct WheelCard: View {
         }
     }
 
-    @ViewBuilder private func content(_ st: DeviceStatus?) -> some View {
+    private var directionPicker: some View {
         Picker("Direction", selection: Binding(get: { state.wheelMode(mouse) }, set: { state.setWheel(mouse, $0) })) {
             Text("ANTI-HUMAN (macOS)").tag(WheelMode.antiHuman)
             Text("REAL-NATURAL (software)").tag(WheelMode.software)
@@ -188,7 +217,13 @@ struct WheelCard: View {
                 Text("REAL-NATURAL (firmware)").tag(WheelMode.firmware)
             }
         }
-        .pickerStyle(.segmented)
+    }
+
+    @ViewBuilder private func content(_ st: DeviceStatus?) -> some View {
+        ViewThatFits(in: .horizontal) {
+            directionPicker.pickerStyle(.segmented).fixedSize()
+            directionPicker.pickerStyle(.radioGroup)
+        }
         .labelsHidden()
         .disabled(st?.wheelBusy == true)
         Group {
@@ -220,10 +255,12 @@ struct WheelCard: View {
         SwitchRow("Scroll acceleration", isOn: Binding(get: { state.wheelLines(mouse) == 0 },
                                                          set: { state.setWheelLines(mouse, $0 ? 0 : 3) }))
         if lines > 0 {
-            Stepper(value: Binding(get: { state.wheelLines(mouse) }, set: { state.setWheelLines(mouse, $0) }), in: 1...10) {
-                HStack {
-                    Text("Lines per notch")
-                    Text(verbatim: "\(lines)").monospacedDigit().foregroundStyle(.secondary)
+            FieldRow("Lines per notch") {
+                let value = Binding(get: { state.wheelLines(mouse) }, set: { state.setWheelLines(mouse, min(max($0, 1), 10)) })
+                HStack(spacing: 6) {
+                    TextField("Lines per notch", value: value, format: .number)
+                        .monospacedDigit().multilineTextAlignment(.trailing).frame(width: 44)
+                    Stepper("Lines per notch", value: value, in: 1...10)
                 }
             }
             Text("Every notch scrolls the same distance, however fast you turn the wheel. Works while Prism runs. Needs Accessibility access.")

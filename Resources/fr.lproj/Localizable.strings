@@ -4,11 +4,8 @@
 "%@ is controlling your Razer devices and overrides Prism's lighting." = "%@ contrôle vos périphériques Razer et remplace l'éclairage de Prism.";
 "%d%% charging" = "%d%% en charge";
 "0 overhead: stored in the mouse's firmware. Works without Prism and on any computer you plug it into. Pick another option to restore the factory setting." = "0 surcoût : enregistré dans le firmware de la souris. Fonctionne sans Prism et sur tout ordinateur où vous la branchez. Choisissez une autre option pour revenir au réglage d'usine.";
-"1000 Hz" = "1000 Hz";
-"125 Hz" = "125 Hz";
 "15 fps (lowest CPU)" = "15 i/s (CPU minimale)";
 "30 fps" = "30 i/s";
-"500 Hz" = "500 Hz";
 "60 fps" = "60 i/s";
 "About" = "À propos";
 "Accessory" = "Accessoire";
@@ -36,12 +33,17 @@
 "Click anywhere on the canvas to put the wheel's centre there" = "Cliquez n'importe où sur le canevas pour y placer le centre de la roue";
 "Click keys to trigger reactive and ripple layers" = "Cliquez sur les touches pour déclencher les calques réactifs et d'ondulation";
 "Clockwise" = "Sens horaire";
+"Colour" = "Couleur";
+"Colour 1" = "Couleur 1";
+"Colour 2" = "Couleur 2";
 "Colours" = "Couleurs";
 "Counter-clockwise" = "Sens antihoraire";
 "Credits" = "Crédits";
 "Custom" = "Personnalisé";
 "Custom Paint" = "Peinture personnalisée";
 "Delete" = "Supprimer";
+"Deliberately not a setting. This model doesn't let Prism change its polling rate, so it runs at its own rate." = "Volontairement non réglable. Ce modèle ne laisse pas Prism changer son taux d'interrogation : il fonctionne à son propre taux.";
+"Deliberately not a setting: Prism always runs the device at the highest polling rate it supports." = "Volontairement non réglable : Prism utilise toujours le taux d'interrogation le plus élevé que l'appareil prend en charge.";
 "Density" = "Densité";
 "Device disconnected" = "Périphérique déconnecté";
 "Devices" = "Périphériques";
@@ -63,6 +65,7 @@
 "General" = "Général";
 "Gradient" = "Dégradé";
 "Headset" = "Casque";
+"Highest available" = "La plus élevée possible";
 "Ice" = "Glace";
 "Inferno" = "Enfer";
 "Jungle" = "Jungle";
@@ -126,6 +129,7 @@
 "Relaunch Now" = "Relancer maintenant";
 "Relaunch Prism to apply the language." = "Relancez Prism pour appliquer la langue.";
 "Remove" = "Retirer";
+"Rename" = "Renommer";
 "Reset" = "Réinitialiser";
 "Reset layout" = "Réinitialiser la disposition";
 "Right" = "Droite";
@@ -141,6 +145,7 @@
 "Select a layer to edit it." = "Sélectionnez un calque pour le modifier.";
 "Select keys" = "Sélectionner";
 "Sensitivity" = "Sensibilité";
+"Set by the device" = "Définie par l'appareil";
 "Settings" = "Réglages";
 "Settings…" = "Réglages…";
 "Show layer" = "Afficher le calque";
