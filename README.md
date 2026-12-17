@@ -1,6 +1,6 @@
 # Prism
 
-A native macOS menu-bar app for Razer peripherals: layered lighting effects you can edit, on-device effects, DPI and battery, and mouse-wheel correction in software or inside the mouse itself. Written in Swift and C. No Electron, no web view, no analytics, no crash reporting, no network code.
+A native macOS menu-bar app for Razer peripherals: layered lighting effects you can edit, on-device effects, DPI and battery, and mouse-wheel correction in software or inside the mouse itself. Written in Swift and C. No Electron, no web view, no analytics, no crash reporting. Prism only goes online when you open the Chroma Gallery page.
 
 Built on the device protocol and device list from [1kc/razer-macos](https://github.com/1kc/razer-macos) (librazermacos, from OpenRazer) and the scroll-reversal technique from [pilotmoon/Scroll-Reverser](https://github.com/pilotmoon/Scroll-Reverser).
 
@@ -27,6 +27,8 @@ Requires macOS 26 or later.
 ## Features
 
 - **Studio effects**, rendered by Prism and streamed to the device as custom frames. Stack any number of layers, each with its own colours, speed, angle, opacity and blend mode (normal, add, multiply, screen, lighten): static, breathing, spectrum cycle, wave, gradient, wheel, starlight, fire, reactive (key press), ripple (key press), custom paint. Each layer can be limited to keys you pick on the preview.
+- **Import Chroma Studio effects** from Razer Synapse 3 and Synapse 4 (`.ChromaEffects` files): open one or drop it on the sidebar, and its layers, colours, speeds and key selections become an editable Prism effect. Layer types Prism has no equivalent for are left out, and Prism tells you which.
+- **Chroma Gallery**: browse the community profiles on [razerchroma.gallery](https://razerchroma.gallery/) inside Prism, search them, filter by Synapse version or by the devices you own, and import one with a click. The page is native, not a web view; profiles are loaded from the site when you open it.
 - **Real key layout preview** for full-size and tenkeyless boards (macro-key boards included). Effects use the physical key positions.
 - **One effect, every device**: the same effect drives keyboards (per key), mice (logo, wheel and side zones) and single-zone devices. Ripples travel from the keyboard to the mouse.
 - **Firmware offload**: when the active effect is something the device can run itself, Prism hands it to the firmware and uses 0 % CPU.
